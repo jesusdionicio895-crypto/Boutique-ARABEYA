@@ -63,13 +63,13 @@ Esta versión escucha solo en la propia computadora (`127.0.0.1`) y no está pub
 
 Esta aplicación usa Flask. Los archivos de `templates` son plantillas que Flask combina con los datos y las rutas de Python; no deben renombrarse a `index.html`. GitHub puede guardar el código, pero GitHub Pages no ejecuta Flask. Para que el inicio de sesión, el inventario y las fotos funcionen en internet, usa un servicio que ejecute Python, como Render.
 
-El archivo `render.yaml` configura el servicio de Render, pero no lo publica automáticamente. Para desplegar:
+El archivo `render.yaml` configura el servicio de Render, pero no lo publica automáticamente. Para desplegar con la opción gratuita:
 
 1. Sube el proyecto a un repositorio de GitHub. El archivo `.gitignore` excluye el entorno `.venv`, los datos locales de `instance` y las fotos locales. No subas esos datos ni contraseñas.
 2. En Render, crea un **Blueprint** y conecta el repositorio de GitHub. Render leerá `render.yaml` y mostrará los recursos y el costo antes de crearlos.
 3. Cuando termine el despliegue, abre la URL que Render asignó y visita `/setup` para crear la primera cuenta administradora. El código de configuración inicial está en la variable `BOOTSTRAP_TOKEN` del panel de Render; mantenlo privado.
 
-La configuración define un disco persistente para la base de datos y las fotos. Revisa el costo y las opciones de respaldo del alojamiento antes de usarlo. Antes de compartir la demo, usa solo productos ficticios y una cuenta temporal. Esta primera etapa todavía no incluye ventas, pagos, cortes de caja ni copias de seguridad automáticas; no cargues datos personales ni uses la demo para ventas reales.
+La configuración gratuita usa almacenamiento temporal: los datos y las fotos pueden borrarse cuando el servicio se reinicie o se despliegue de nuevo. Para usarla de forma real necesitas un disco persistente y un plan de pago. Antes de compartir la demo, usa solo productos ficticios y una cuenta temporal. Esta primera etapa todavía no incluye ventas, pagos, cortes de caja ni copias de seguridad automáticas; no cargues datos personales ni uses la demo para ventas reales.
 
 ## Etapas propuestas
 
