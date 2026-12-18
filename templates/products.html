@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Productos · ARABEYA{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">CATÁLOGO DE LA BOUTIQUE</div><h1>Productos</h1><p class="muted">Consulta tus prendas y existencias por talla.</p></div>
+  {% if g.user.role == 'admin' %}<a class="button primary" href="{{ url_for('product_new') }}">＋ Agregar producto</a>{% endif %}
+</div>
+<section class="panel product-panel">
+  <form class="search-form" method="get" action="{{ url_for('products') }}"><label class="search-box"><span>⌕</span><input type="search" name="q" value="{{ query }}" placeholder="Buscar por nombre, código, categoría o marca…" aria-label="Buscar productos"></label><button class="button subtle" type="submit">Buscar</button></form>
+  {% if products %}
+  <div class="table-wrap">
+    <table class="product-table">
+      <thead><tr><th>PRODUCTO</th><th>CATEGORÍA</th><th>COLOR / MARCA</th><th>EXISTENCIAS</th><th>PRECIO</th>{% if g.user.role == 'admin' %}<th>COSTO</th><th></th>{% endif %}</tr></thead>
+      <tbody>{% for product in products %}
+        <tr>
+          <td><div class="product-name-cell">{% if product.photo %}<img class="product-thumb" src="{{ product_photo_url(product.photo) }}" alt="">{% else %}<span class="product-thumb placeholder">◈</span>{% endif %}<span><strong>{{ product.name }}</strong><small>{{ product.sku }}</small></span></div></td>
+          <td>{{ product.category }}</td><td>{{ product.color or '—' }}{% if product.brand %}<small class="cell-sub">{{ product.brand }}</small>{% endif %}</td>
+          <td><div class="size-chips">{% for size, quantity in product.sizes|from_json|dictsort %}<span class="size-chip {{ 'low' if quantity <= low_stock_limit else '' }}">{{ size }} <b>{{ quantity }}</b></span>{% endfor %}</div></td>
+          <td class="money">${{ '%.2f'|format(product.price) }}</td>
+          {% if g.user.role == 'admin' %}<td class="money muted">${{ '%.2f'|format(product.cost) }}</td><td class="row-actions"><a class="action-link" href="{{ url_for('product_edit', product_id=product.id) }}">Editar</a><form method="post" action="{{ url_for('product_delete', product_id=product.id) }}" onsubmit="return confirm('¿Eliminar este producto del inventario?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="action-link danger-link" type="submit">Eliminar</button></form></td>{% endif %}
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty-state"><span class="empty-icon">✧</span><strong>{{ 'No encontramos productos' if query else 'Aún no hay productos' }}</strong><p>{{ 'Prueba con otro término de búsqueda.' if query else 'Agrega las prendas de tu boutique para comenzar.' }}</p>{% if g.user.role == 'admin' and not query %}<a class="button primary" href="{{ url_for('product_new') }}">Agregar primer producto</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}

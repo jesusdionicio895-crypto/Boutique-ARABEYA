@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · ARABEYA{% endblock %}
+{% block content %}
+<section class="panel empty-state error-state"><span class="empty-icon">✧</span><strong>{{ code }} · No disponible</strong><p>{{ message }}</p><a class="button primary" href="{{ url_for('dashboard') }}">Volver al resumen</a></section>
+{% endblock %}
