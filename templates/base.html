@@ -36,8 +36,17 @@
     </aside>
     <main class="main-content">
       <header class="mobile-header">
-        <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">A</span><strong>ARABEYA</strong></a>
-        <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button" aria-label="Cerrar sesión">↪</button></form>
+        <div class="mobile-header-top">
+          <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">A</span><strong>ARABEYA</strong></a>
+          <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button" type="submit" aria-label="Cerrar sesión">↪</button></form>
+        </div>
+        <nav class="mobile-nav" aria-label="Navegación principal">
+          <a class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span>Resumen</a>
+          <a class="{{ 'active' if request.endpoint in ('products', 'product_new', 'product_edit') else '' }}" href="{{ url_for('products') }}"><span aria-hidden="true">◈</span>Productos</a>
+          {% if g.user.role == 'admin' %}
+          <a class="{{ 'active' if request.endpoint in ('team', 'team_new') else '' }}" href="{{ url_for('team') }}"><span aria-hidden="true">♡</span>Mi equipo</a>
+          {% endif %}
+        </nav>
       </header>
       <div class="content-wrap">
         {% with messages = get_flashed_messages(with_categories=true) %}

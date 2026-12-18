@@ -174,14 +174,20 @@ h2 { margin-bottom: 0; font-size: 22px; }
   .content-wrap { padding-right: 28px; padding-left: 28px; }
   .product-table th, .product-table td { padding-right: 9px; padding-left: 9px; }
 }
-@media (max-width: 720px) {
+@media (max-width: 820px) {
   .sidebar { display: none; }
   .main-content { margin: 0; }
-  .mobile-header { display: flex; height: 62px; align-items: center; justify-content: space-between; padding: 0 18px; border-bottom: 1px solid #f1e9e9; background: #fff; }
+  .mobile-header { position: sticky; top: 0; z-index: 4; display: block; padding: 9px 16px 0; border-bottom: 1px solid #f1e9e9; background: rgba(255, 255, 255, .98); }
+  .mobile-header-top { display: flex; min-height: 42px; align-items: center; justify-content: space-between; }
   .mobile-header .brand { gap: 8px; font-size: 11px; letter-spacing: .16em; }
   .mobile-header .brand-mark { width: 33px; height: 33px; font-size: 20px; }
   .mobile-header form { margin: 0; }
-  .icon-button { width: 35px; height: 35px; border: 0; border-radius: 9px; background: var(--rose-pale); color: var(--rose-dark); font-size: 17px; }
+  .mobile-nav { display: flex; gap: 4px; margin: 8px -16px 0; padding: 0 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .mobile-nav::-webkit-scrollbar { display: none; }
+  .mobile-nav a { display: inline-flex; min-height: 42px; flex: 0 0 auto; align-items: center; gap: 7px; padding: 0 12px; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; color: #85797c; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .mobile-nav a > span { color: #bd969c; font-size: 16px; }
+  .mobile-nav a:hover, .mobile-nav a.active { border-bottom-color: var(--rose); background: var(--rose-light); color: var(--rose-dark); }
+  .icon-button { width: 40px; height: 40px; border: 0; border-radius: 9px; background: var(--rose-pale); color: var(--rose-dark); font-size: 17px; }
   .content-wrap { padding: 26px 17px 38px; }
   .page-heading { align-items: flex-start; flex-direction: column; margin-bottom: 22px; }
   .page-heading > .button { align-self: stretch; }
@@ -217,6 +223,8 @@ h2 { margin-bottom: 0; font-size: 22px; }
   .stat-grid { grid-template-columns: 1fr; }
   .field-grid { grid-template-columns: 1fr; }
   .span-2 { grid-column: auto; }
+  .form-actions { flex-direction: column; }
+  .form-actions .button { width: 100%; }
   .size-editor-head, .size-edit-row { grid-template-columns: .8fr 1.2fr 28px; gap: 7px; }
   .size-editor-head { font-size: 8px; }
   .stock-row { gap: 8px; }
