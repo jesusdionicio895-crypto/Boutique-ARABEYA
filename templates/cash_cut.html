@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Corte de caja · ARABEYA{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">RESUMEN DE VENTAS</div><h1>Corte de caja</h1><p class="muted">Consulta las ventas registradas por día.</p></div>
+  <a class="button primary" href="{{ url_for('sales') }}">＋ Registrar venta</a>
+</div>
+<form class="cash-date-form" method="get" action="{{ url_for('cash_cut') }}">
+  <label>Fecha del corte<input type="date" name="date" value="{{ selected_date }}" required></label>
+  <button class="button subtle" type="submit">Consultar día</button>
+</form>
+<section class="stat-grid cash-stats">
+  <article class="stat-card"><span class="stat-icon rose">$</span><div><span class="stat-label">Ventas netas / efectivo esperado</span><strong>${{ '%.2f'|format(summary.total) }}</strong><small>El total ya descuenta el cambio entregado</small></div></article>
+  <article class="stat-card"><span class="stat-icon gold">↗</span><div><span class="stat-label">Ventas registradas</span><strong>{{ summary.count }}</strong><small>Para el {{ selected_date }}</small></div></article>
+  <article class="stat-card"><span class="stat-icon rose">↩</span><div><span class="stat-label">Cambio entregado</span><strong>${{ '%.2f'|format(summary.change) }}</strong><small>Recibido de clientes: ${{ '%.2f'|format(summary.received) }}</small></div></article>
+</section>
+<section class="panel cash-sales-panel">
+  <div class="section-heading"><div><div class="eyebrow">DETALLE</div><h2>Ventas del día</h2></div></div>
+  {% if sales %}
+  <div class="table-wrap">
+    <table class="cash-sales-table">
+      <thead><tr><th>HORA</th><th>PRODUCTOS</th><th>ATENDIÓ</th><th>TOTAL</th><th>PAGÓ</th><th>CAMBIO</th></tr></thead>
+      <tbody>{% for sale in sales %}<tr><td>{{ sale.sold_at[11:16] }}</td><td>{{ sale.items }}</td><td>{{ sale.cashier_name }}</td><td class="money">${{ '%.2f'|format(sale.total) }}</td><td>${{ '%.2f'|format(sale.amount_received) }}</td><td>${{ '%.2f'|format(sale.change_given) }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty-state"><span class="empty-icon">✧</span><strong>Sin ventas registradas</strong><p>No se encontraron ventas para esta fecha.</p></div>{% endif %}
+</section>
+{% endblock %}

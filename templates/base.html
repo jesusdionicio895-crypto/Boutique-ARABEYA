@@ -22,6 +22,8 @@
       <nav class="side-nav">
         <a class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}"><span>⌂</span> Resumen</a>
         <a class="{{ 'active' if request.endpoint in ('products', 'product_new', 'product_edit') else '' }}" href="{{ url_for('products') }}"><span>◈</span> Productos</a>
+        <a class="{{ 'active' if request.endpoint == 'sales' else '' }}" href="{{ url_for('sales') }}"><span>$</span> Ventas</a>
+        <a class="{{ 'active' if request.endpoint == 'cash_cut' else '' }}" href="{{ url_for('cash_cut') }}"><span>▤</span> Corte de caja</a>
         {% if g.user.role == 'admin' %}
         <a class="{{ 'active' if request.endpoint in ('team', 'team_new') else '' }}" href="{{ url_for('team') }}"><span>♡</span> Mi equipo</a>
         {% endif %}
@@ -43,6 +45,8 @@
         <nav class="mobile-nav" aria-label="Navegación principal">
           <a class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span>Resumen</a>
           <a class="{{ 'active' if request.endpoint in ('products', 'product_new', 'product_edit') else '' }}" href="{{ url_for('products') }}"><span aria-hidden="true">◈</span>Productos</a>
+          <a class="{{ 'active' if request.endpoint == 'sales' else '' }}" href="{{ url_for('sales') }}"><span aria-hidden="true">$</span>Ventas</a>
+          <a class="{{ 'active' if request.endpoint == 'cash_cut' else '' }}" href="{{ url_for('cash_cut') }}"><span aria-hidden="true">▤</span>Corte</a>
           {% if g.user.role == 'admin' %}
           <a class="{{ 'active' if request.endpoint in ('team', 'team_new') else '' }}" href="{{ url_for('team') }}"><span aria-hidden="true">♡</span>Mi equipo</a>
           {% endif %}

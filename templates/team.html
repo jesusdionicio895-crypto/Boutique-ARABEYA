@@ -6,6 +6,6 @@
   <div class="section-heading"><div><div class="eyebrow">PERSONAL</div><h2>Empleadas</h2></div><span class="count-badge">{{ users|length }}</span></div>
   {% if users %}<div class="team-list">{% for user in users %}<div class="team-row"><span class="avatar team-avatar">{{ user.display_name[:1]|upper }}</span><div class="team-name"><strong>{{ user.display_name }}</strong><small>@{{ user.username }} · Puede vender, consultar inventario y hacer su corte</small></div><form method="post" action="{{ url_for('team_delete', user_id=user.id) }}" onsubmit="return confirm('¿Eliminar este acceso?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="action-link danger-link" type="submit">Eliminar acceso</button></form></div>{% endfor %}</div>
   {% else %}<div class="empty-state"><span class="empty-icon">♡</span><strong>Aún no has agregado empleadas</strong><p>Cuando las agregues, podrán iniciar sesión con permisos limitados.</p><a class="button primary" href="{{ url_for('team_new') }}">Agregar primera empleada</a></div>{% endif %}
-  <div class="permission-note"><span>✦</span><p><strong>Permisos de empleada:</strong> podrá consultar inventario y, en etapas futuras, usar ventas y cortes. No verá costos o ganancias ni podrá modificar o eliminar productos.</p></div>
+  <div class="permission-note"><span>✦</span><p><strong>Permisos de empleada:</strong> puede registrar ventas, consultar inventario y revisar el corte de caja diario. No verá costos ni podrá modificar o eliminar productos.</p></div>
 </section>
 {% endblock %}

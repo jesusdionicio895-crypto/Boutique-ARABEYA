@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Punto de venta · ARABEYA{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">PUNTO DE VENTA</div><h1>Registrar venta</h1><p class="muted">Agrega prendas, confirma el precio y calcula el cambio.</p></div>
+  <a class="button subtle" href="{{ url_for('cash_cut') }}">Ver corte de caja</a>
+</div>
+{% if products %}
+<form method="post" class="panel sale-form" id="sale-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="sale-section">
+    <div class="section-heading"><div><div class="eyebrow">PRODUCTOS</div><h2>Artículos de la venta</h2></div></div>
+    <div class="sale-lines" id="sale-lines">
+      <div class="sale-line">
+        <label>Producto<select name="product_ids[]" class="sale-product" required><option value="">Selecciona un producto</option>{% for product in products %}<option value="{{ product.id }}" data-price="{{ '%.2f'|format(product.price) }}" data-sizes='{{ product.sizes|from_json|tojson }}'>{{ product.name }} · {{ product.sku }}</option>{% endfor %}</select></label>
+        <label>Talla<select name="sizes[]" class="sale-size" required disabled><option value="">Primero elige un producto</option></select></label>
+        <label>Piezas<input name="quantities[]" class="sale-quantity" type="number" min="1" step="1" value="1" required></label>
+        <label>Precio unitario<input name="prices[]" class="sale-price" type="number" min="0" step="0.01" value="0.00" required></label>
+        <button class="remove-sale-line" type="button" aria-label="Quitar producto" disabled>×</button>
+      </div>
+    </div>
+    <button class="add-sale-line" type="button" id="add-sale-line">＋ Agregar otro producto</button>
+  </div>
+  <div class="sale-checkout">
+    <div class="sale-totals">
+      <div><span>Total de la venta</span><strong id="sale-total">$0.00</strong></div>
+      <label>Cliente paga con<input name="amount_received" id="amount-received" type="number" min="0" step="0.01" placeholder="0.00" required></label>
+      <div class="change-line"><span id="change-label">Cambio</span><strong id="sale-change">$0.00</strong></div>
+    </div>
+    <button class="button primary" type="submit">Cobrar venta <span>→</span></button>
+  </div>
+</form>
+<template id="sale-line-template">
+  <div class="sale-line">
+    <label>Producto<select name="product_ids[]" class="sale-product" required><option value="">Selecciona un producto</option>{% for product in products %}<option value="{{ product.id }}" data-price="{{ '%.2f'|format(product.price) }}" data-sizes='{{ product.sizes|from_json|tojson }}'>{{ product.name }} · {{ product.sku }}</option>{% endfor %}</select></label>
+    <label>Talla<select name="sizes[]" class="sale-size" required disabled><option value="">Primero elige un producto</option></select></label>
+    <label>Piezas<input name="quantities[]" class="sale-quantity" type="number" min="1" step="1" value="1" required></label>
+    <label>Precio unitario<input name="prices[]" class="sale-price" type="number" min="0" step="0.01" value="0.00" required></label>
+    <button class="remove-sale-line" type="button" aria-label="Quitar producto">×</button>
+  </div>
+</template>
+{% else %}
+<section class="panel empty-state"><span class="empty-icon">◈</span><strong>No hay productos para vender</strong><p>Agrega productos al inventario antes de registrar una venta.</p>{% if g.user.role == 'admin' %}<a class="button primary" href="{{ url_for('product_new') }}">Agregar producto</a>{% else %}<a class="button subtle" href="{{ url_for('products') }}">Ver productos</a>{% endif %}</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if products %}
+<script>
+  const saleForm = document.getElementById("sale-form");
+  const saleLines = document.getElementById("sale-lines");
+  const amountReceived = document.getElementById("amount-received");
+  const totalOutput = document.getElementById("sale-total");
+  const changeOutput = document.getElementById("sale-change");
+  const changeLabel = document.getElementById("change-label");
+  const money = value => `$${value.toFixed(2)}`;
+
+  function updateSaleTotal() {
+    let total = 0;
+    saleLines.querySelectorAll(".sale-line").forEach(line => {
+      const quantity = Number(line.querySelector(".sale-quantity").value) || 0;
+      const price = Number(line.querySelector(".sale-price").value) || 0;
+      total += quantity * price;
+    });
+    total = Math.round((total + Number.EPSILON) * 100) / 100;
+    totalOutput.textContent = money(total);
+    const paid = Number(amountReceived.value);
+    if (amountReceived.value && paid >= total) {
+      changeLabel.textContent = "Cambio";
+      changeOutput.textContent = money(paid - total);
+    } else if (amountReceived.value) {
+      changeLabel.textContent = "Falta por pagar";
+      changeOutput.textContent = money(total - paid);
+    } else {
+      changeLabel.textContent = "Cambio";
+      changeOutput.textContent = "$0.00";
+    }
+  }
+
+  function updateLineProduct(line) {
+    const productSelect = line.querySelector(".sale-product");
+    const sizeSelect = line.querySelector(".sale-size");
+    const quantityInput = line.querySelector(".sale-quantity");
+    const selected = productSelect.selectedOptions[0];
+    sizeSelect.replaceChildren(new Option("Selecciona una talla", ""));
+    sizeSelect.value = "";
+    quantityInput.removeAttribute("max");
+    quantityInput.value = "1";
+    if (!productSelect.value) {
+      sizeSelect.disabled = true;
+      line.querySelector(".sale-price").value = "0.00";
+      updateSaleTotal();
+      return;
+    }
+
+    sizeSelect.disabled = false;
+    line.querySelector(".sale-price").value = selected.dataset.price;
+    const sizes = JSON.parse(selected.dataset.sizes);
+    Object.entries(sizes).forEach(([size, quantity]) => {
+      const option = new Option(`${size} · ${quantity} disponibles`, size);
+      option.disabled = quantity < 1;
+      option.dataset.available = quantity;
+      sizeSelect.add(option);
+    });
+    updateSaleTotal();
+  }
+
+  saleLines.addEventListener("change", event => {
+    const line = event.target.closest(".sale-line");
+    if (event.target.classList.contains("sale-product")) {
+      updateLineProduct(line);
+    } else if (event.target.classList.contains("sale-size")) {
+      const option = event.target.selectedOptions[0];
+      const quantityInput = line.querySelector(".sale-quantity");
+      if (option.dataset.available) {
+        quantityInput.max = option.dataset.available;
+        if (Number(quantityInput.value) > Number(option.dataset.available)) {
+          quantityInput.value = option.dataset.available;
+        }
+      }
+    }
+    updateSaleTotal();
+  });
+  saleLines.addEventListener("input", updateSaleTotal);
+  saleLines.addEventListener("click", event => {
+    if (event.target.classList.contains("remove-sale-line") && saleLines.children.length > 1) {
+      event.target.closest(".sale-line").remove();
+      saleLines.querySelector(".remove-sale-line").disabled = saleLines.children.length === 1;
+      updateSaleTotal();
+    }
+  });
+  document.getElementById("add-sale-line").addEventListener("click", () => {
+    saleLines.appendChild(document.getElementById("sale-line-template").content.cloneNode(true));
+    saleLines.querySelector(".remove-sale-line").disabled = false;
+  });
+  amountReceived.addEventListener("input", updateSaleTotal);
+  saleForm.addEventListener("submit", event => {
+    const total = Number(totalOutput.textContent.replace("$", ""));
+    if (Number(amountReceived.value) < total) {
+      event.preventDefault();
+      changeLabel.textContent = "Falta por pagar";
+      changeOutput.textContent = money(total - Number(amountReceived.value));
+      amountReceived.focus();
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

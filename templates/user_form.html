@@ -9,7 +9,7 @@
     <label class="span-2">Usuario para iniciar sesión<input name="username" required maxlength="50" autocomplete="username" placeholder="Ej. ana.lopez"></label>
     <label class="span-2">Contraseña temporal<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"><span class="label-hint">Compártela de forma segura con tu empleada.</span></label>
   </div></div>
-  <div class="permission-note"><span>♡</span><p><strong>Rol: Empleada.</strong> En esta etapa puede consultar productos y existencias. No puede ver los costos ni administrar el catálogo.</p></div>
+  <div class="permission-note"><span>♡</span><p><strong>Rol: Empleada.</strong> Puede registrar ventas, consultar existencias y ver el corte de caja. No puede ver costos ni administrar el catálogo.</p></div>
   <div class="form-actions"><a class="button subtle" href="{{ url_for('team') }}">Cancelar</a><button class="button primary" type="submit">Crear acceso <span>→</span></button></div>
 </form>
 {% endblock %}

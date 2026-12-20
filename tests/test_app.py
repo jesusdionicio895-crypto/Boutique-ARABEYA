@@ -53,6 +53,7 @@ class BoutiqueAppTest(unittest.TestCase):
             "name": "Blusa de prueba",
             "sku": "BL-001",
             "category": "Blusas",
+            "section": "Dama",
             "brand": "ARABEYA",
             "color": "Rosa",
             "cost": "350.00",
@@ -74,12 +75,96 @@ class BoutiqueAppTest(unittest.TestCase):
         self.assertIn(b"Talla CH", response.data)
         self.assertIn(b"2 piezas", response.data)
 
+    def test_pijamas_can_be_assigned_to_a_section_and_filtered(self):
+        response = self.client.post("/products/new", data={
+            "csrf_token": self.csrf("/products/new"),
+            "name": "Pijama infantil",
+            "sku": "PJ-NINA",
+            "category": "Pijamas",
+            "section": "Niña",
+            "cost": "250",
+            "price": "500",
+            "size_names[]": ["6"],
+            "size_quantities[]": ["4"],
+        })
+        self.assertEqual(response.status_code, 302)
+
+        response = self.client.get("/products?section=Niña")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Pijama infantil".encode(), response.data)
+        self.assertIn("Pijamas".encode(), response.data)
+        self.assertIn("Niña".encode(), response.data)
+
+        response = self.client.get("/products?section=Caballero")
+        self.assertNotIn("Pijama infantil".encode(), response.data)
+
+    def test_multi_item_sale_updates_stock_and_daily_cash_cut(self):
+        self.add_product()
+        response = self.client.post("/products/new", data={
+            "csrf_token": self.csrf("/products/new"),
+            "name": "Pijama de prueba",
+            "sku": "PJ-001",
+            "category": "Pijamas",
+            "section": "Niña",
+            "cost": "200",
+            "price": "500",
+            "size_names[]": ["6"],
+            "size_quantities[]": ["4"],
+        })
+        self.assertEqual(response.status_code, 302)
+
+        response = self.client.post("/sales", data={
+            "csrf_token": self.csrf("/sales"),
+            "product_ids[]": ["1", "2"],
+            "sizes[]": ["M", "6"],
+            "quantities[]": ["5", "2"],
+            "prices[]": ["700", "400"],
+            "amount_received": "5000",
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Total: $4300.00", response.data)
+        self.assertIn(b"Cambio: $700.00", response.data)
+
+        product_list = self.client.get("/products")
+        self.assertIn(b"M <b>3</b>", product_list.data)
+        self.assertIn(b"6 <b>2</b>", product_list.data)
+        dashboard = self.client.get("/")
+        self.assertIn(b"3 piezas", dashboard.data)
+
+        cash_cut = self.client.get("/cash-cut")
+        self.assertEqual(cash_cut.status_code, 200)
+        self.assertIn(b"$4300.00", cash_cut.data)
+        self.assertIn(b"$5000.00", cash_cut.data)
+        self.assertIn(b"$700.00", cash_cut.data)
+        self.assertIn(b"Pijama de prueba", cash_cut.data)
+
+    def test_invalid_sale_does_not_change_stock_or_cash_cut(self):
+        self.add_product()
+        token = self.csrf("/sales")
+        for quantity, price, paid in (("9", "800", "9999"), ("1", "800", "1")):
+            response = self.client.post("/sales", data={
+                "csrf_token": token,
+                "product_ids[]": ["1"],
+                "sizes[]": ["M"],
+                "quantities[]": [quantity],
+                "prices[]": [price],
+                "amount_received": paid,
+            })
+            self.assertEqual(response.status_code, 200)
+
+        product_list = self.client.get("/products")
+        self.assertIn(b"M <b>8</b>", product_list.data)
+        cash_cut = self.client.get("/cash-cut")
+        self.assertIn(b"Sin ventas registradas", cash_cut.data)
+        self.assertIn(b"$0.00", cash_cut.data)
+
     def test_non_finite_prices_are_rejected(self):
         response = self.client.post("/products/new", data={
             "csrf_token": self.csrf("/products/new"),
             "name": "Precio inválido",
             "sku": "BAD-001",
             "category": "Blusas",
+            "section": "Dama",
             "cost": "1",
             "price": "NaN",
             "size_names[]": ["M"],
@@ -99,6 +184,7 @@ class BoutiqueAppTest(unittest.TestCase):
             "name": "Blusa con foto",
             "sku": "BL-PHOTO",
             "category": "Blusas",
+            "section": "Dama",
             "cost": "10",
             "price": "20",
             "size_names[]": ["M"],

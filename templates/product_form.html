@@ -8,7 +8,8 @@
     <div class="field-grid">
       <label class="span-2">Nombre de la prenda *<input name="name" required maxlength="100" value="{{ product.name if product else '' }}" placeholder="Ej. Blusa satinada"></label>
       <label>Código / SKU *<input name="sku" required maxlength="50" value="{{ product.sku if product else '' }}" placeholder="Ej. BL-001"></label>
-      <label>Categoría *<input name="category" required maxlength="60" list="category-options" value="{{ product.category if product else '' }}" placeholder="Ej. Blusas"><datalist id="category-options"><option>Blusas</option><option>Vestidos</option><option>Pantalones</option><option>Faldas</option><option>Chamarras</option><option>Accesorios</option></datalist></label>
+      <label>Categoría *<input name="category" required maxlength="60" list="category-options" value="{{ product.category if product else '' }}" placeholder="Ej. Blusas"><datalist id="category-options"><option>Pijamas</option><option>Blusas</option><option>Vestidos</option><option>Pantalones</option><option>Faldas</option><option>Chamarras</option><option>Accesorios</option></datalist></label>
+      <label>Sección *<select name="section" required><option value="">Selecciona una sección</option>{% for section_option in ('Dama', 'Caballero', 'Niña') %}<option value="{{ section_option }}" {% if product and product.section == section_option %}selected{% endif %}>{{ section_option }}</option>{% endfor %}</select></label>
       <label>Marca<input name="brand" maxlength="60" value="{{ product.brand if product else '' }}" placeholder="Marca (opcional)"></label>
       <label>Color<input name="color" maxlength="40" value="{{ product.color if product else '' }}" placeholder="Ej. Rosa palo"></label>
       <label>Precio de costo<input name="cost" type="number" step="0.01" min="0" required value="{{ product.cost if product else '' }}" placeholder="0.00"></label>

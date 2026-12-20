@@ -1,6 +1,6 @@
 # ARABEYA · Administración de boutique
 
-Aplicación local para administrar el acceso del equipo y el catálogo de productos de una boutique de ropa. Esta primera etapa incluye inicio de sesión, roles, fotos y existencias por talla. Las ventas, los cortes de caja y los reportes se incorporarán en etapas posteriores.
+Aplicación local para administrar el acceso del equipo, el catálogo de productos, las ventas y el corte diario de caja de una boutique de ropa.
 
 ## Requisitos
 
@@ -46,12 +46,14 @@ Aplicación local para administrar el acceso del equipo y el catálogo de produc
 - Edita los productos desde el catálogo. Elimina un producto solo desde el botón **Eliminar**.
 - Las alertas del resumen consideran bajas las tallas con 3 piezas o menos.
 - En **Mi equipo**, crea cuentas de empleadas. Cada una tiene su propio usuario y contraseña.
+- En **Ventas**, agrega uno o varios productos y sus tallas. Puedes ajustar el precio unitario para esa venta, indicar cuánto pagó el cliente y revisar el cambio antes de cobrar. La venta descuenta las piezas del inventario y se guarda en el historial.
+- En **Corte de caja**, consulta el total y detalle de las ventas de cualquier fecha. El corte es un resumen y no bloquea nuevas ventas. El total neto ya descuenta el cambio entregado; no incluye fondo inicial, otros movimientos de efectivo ni métodos de pago distintos al efectivo.
 
 ### Empleada
 
 - Inicia sesión con los datos que le compartió la administradora.
-- En esta etapa puede consultar y buscar productos y existencias.
-- No puede acceder a costos, administrar productos ni crear/eliminar cuentas. Sus permisos para ventas y cortes estarán disponibles cuando se implemente esa etapa.
+- Puede registrar ventas, consultar y buscar productos y existencias, y revisar el corte de caja.
+- No puede acceder a costos, administrar productos ni crear/eliminar cuentas.
 
 ## Datos y privacidad
 
@@ -69,11 +71,11 @@ El archivo `render.yaml` configura el servicio de Render, pero no lo publica aut
 2. En Render, crea un **Blueprint** y conecta el repositorio de GitHub. Render leerá `render.yaml` y mostrará los recursos y el costo antes de crearlos.
 3. Cuando termine el despliegue, abre la URL que Render asignó y visita `/setup` para crear la primera cuenta administradora. El código de configuración inicial está en la variable `BOOTSTRAP_TOKEN` del panel de Render; mantenlo privado.
 
-La configuración gratuita usa almacenamiento temporal: los datos y las fotos pueden borrarse cuando el servicio se reinicie o se despliegue de nuevo. Para usarla de forma real necesitas un disco persistente y un plan de pago. Antes de compartir la demo, usa solo productos ficticios y una cuenta temporal. Esta primera etapa todavía no incluye ventas, pagos, cortes de caja ni copias de seguridad automáticas; no cargues datos personales ni uses la demo para ventas reales.
+La configuración gratuita usa almacenamiento temporal: los datos y las fotos pueden borrarse cuando el servicio se reinicie o se despliegue de nuevo. Para usarla de forma real necesitas un disco persistente y un plan de pago. Antes de compartir la demo, usa solo productos ficticios y una cuenta temporal. Esta versión no incluye copias de seguridad automáticas; no cargues datos personales ni uses la demo para ventas reales.
 
 ## Etapas propuestas
 
 1. **Acceso e inventario** — implementado en esta versión.
-2. **Punto de venta** — búsqueda, tallas, descuentos, cobro, existencias y ticket.
-3. **Caja** — apertura, movimientos, cierre, diferencias y responsable.
+2. **Punto de venta** — carrito, tallas, precio por venta, cobro en efectivo, cambio y descuento de existencias; todavía no genera ticket.
+3. **Caja** — resumen diario de ventas implementado; apertura, movimientos, cierre y diferencias pendientes.
 4. **Reportes** — ventas, productos, ganancias, inventario, gráficas y exportaciones.

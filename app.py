@@ -4,6 +4,8 @@ import os
 import secrets
 import sqlite3
 import uuid
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from functools import wraps
 from pathlib import Path
 
@@ -38,6 +40,7 @@ CREATE TABLE IF NOT EXISTS products (
     name TEXT NOT NULL,
     sku TEXT NOT NULL UNIQUE COLLATE NOCASE,
     category TEXT NOT NULL,
+    section TEXT NOT NULL DEFAULT '',
     brand TEXT NOT NULL DEFAULT '',
     color TEXT NOT NULL DEFAULT '',
     cost REAL NOT NULL CHECK (cost >= 0),
@@ -45,6 +48,26 @@ CREATE TABLE IF NOT EXISTS products (
     photo TEXT NOT NULL DEFAULT '',
     sizes TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS sales (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sale_date TEXT NOT NULL,
+    sold_at TEXT NOT NULL,
+    total REAL NOT NULL CHECK (total >= 0),
+    amount_received REAL NOT NULL CHECK (amount_received >= total),
+    change_given REAL NOT NULL CHECK (change_given >= 0),
+    cashier_name TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sale_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sale_id INTEGER NOT NULL REFERENCES sales(id),
+    product_id INTEGER NOT NULL,
+    product_name TEXT NOT NULL,
+    sku TEXT NOT NULL,
+    size TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    unit_price REAL NOT NULL CHECK (unit_price >= 0),
+    line_total REAL NOT NULL CHECK (line_total >= 0)
 );
 """
 
@@ -85,6 +108,14 @@ def create_app(test_config=None):
     with app.app_context():
         db = sqlite3.connect(app.config["DATABASE"])
         db.executescript(SCHEMA)
+        product_columns = {
+            row[1] for row in db.execute("PRAGMA table_info(products)").fetchall()
+        }
+        if "section" not in product_columns:
+            db.execute(
+                "ALTER TABLE products ADD COLUMN section TEXT NOT NULL DEFAULT ''"
+            )
+        db.commit()
         db.close()
 
     @app.before_request
@@ -161,12 +192,15 @@ def create_app(test_config=None):
         name = request.form.get("name", "").strip()
         sku = request.form.get("sku", "").strip()
         category = request.form.get("category", "").strip()
+        section = request.form.get("section", "").strip()
         brand = request.form.get("brand", "").strip()
         color = request.form.get("color", "").strip()
         errors = []
 
-        if not name or not sku or not category:
-            errors.append("Nombre, código/SKU y categoría son obligatorios.")
+        if not name or not sku or not category or not section:
+            errors.append("Nombre, código/SKU, categoría y sección son obligatorios.")
+        if section not in ("Dama", "Caballero", "Niña"):
+            errors.append("La sección debe ser Dama, Caballero o Niña.")
 
         try:
             cost = float(request.form.get("cost", ""))
@@ -223,6 +257,7 @@ def create_app(test_config=None):
             "name": name,
             "sku": sku,
             "category": category,
+            "section": section,
             "brand": brand,
             "color": color,
             "cost": cost,
@@ -236,6 +271,12 @@ def create_app(test_config=None):
     def dashboard():
         db = get_db()
         products = db.execute("SELECT COUNT(*) FROM products").fetchone()[0]
+        today = date.today().isoformat()
+        sales_summary = db.execute(
+            "SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total "
+            "FROM sales WHERE sale_date = ?",
+            (today,),
+        ).fetchone()
         low_stock = db.execute(
             "SELECT id, name, sku, sizes FROM products ORDER BY name"
         ).fetchall()
@@ -250,7 +291,8 @@ def create_app(test_config=None):
                     )
         return render_template(
             "dashboard.html", product_count=products, low_stock=alerts[:8],
-            alert_count=len(alerts)
+            alert_count=len(alerts), today_sales=sales_summary["count"],
+            today_total=sales_summary["total"]
         )
 
     @app.route("/setup", methods=("GET", "POST"))
@@ -311,21 +353,226 @@ def create_app(test_config=None):
     @login_required
     def products():
         query = request.args.get("q", "").strip()
+        section = request.args.get("section", "").strip()
         db = get_db()
         fields = (
-            "id, name, sku, category, brand, color, price, photo, sizes"
+            "id, name, sku, category, section, brand, color, price, photo, sizes"
             if g.user["role"] == "employee" else "*"
         )
-        if query:
+        if query and section:
+            pattern = f"%{query}%"
+            rows = db.execute(
+                f"SELECT {fields} FROM products WHERE section = ? AND "
+                "(name LIKE ? OR sku LIKE ? OR category LIKE ? OR brand LIKE ?) "
+                "ORDER BY name",
+                (section, pattern, pattern, pattern, pattern),
+            ).fetchall()
+        elif query:
             pattern = f"%{query}%"
             rows = db.execute(
                 f"SELECT {fields} FROM products WHERE name LIKE ? OR sku LIKE ? OR category LIKE ? "
                 "OR brand LIKE ? ORDER BY name",
                 (pattern, pattern, pattern, pattern),
             ).fetchall()
+        elif section:
+            rows = db.execute(
+                f"SELECT {fields} FROM products WHERE section = ? ORDER BY name",
+                (section,),
+            ).fetchall()
         else:
             rows = db.execute(f"SELECT {fields} FROM products ORDER BY name").fetchall()
-        return render_template("products.html", products=rows, query=query)
+        return render_template(
+            "products.html", products=rows, query=query, selected_section=section
+        )
+
+    @app.route("/sales", methods=("GET", "POST"))
+    @login_required
+    def sales():
+        db = get_db()
+        if request.method == "POST":
+            product_ids = request.form.getlist("product_ids[]")
+            sizes = request.form.getlist("sizes[]")
+            quantities = request.form.getlist("quantities[]")
+            prices = request.form.getlist("prices[]")
+            errors = []
+            if not product_ids or not (
+                len(product_ids) == len(sizes) == len(quantities) == len(prices)
+            ):
+                errors.append("Agrega al menos un producto completo a la venta.")
+
+            try:
+                amount_received = Decimal(request.form.get("amount_received", ""))
+                if not amount_received.is_finite() or amount_received < 0:
+                    raise InvalidOperation
+                amount_received = amount_received.quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+            except InvalidOperation:
+                amount_received = None
+                errors.append("Ingresa un monto válido recibido del cliente.")
+
+            items = []
+            total = Decimal("0.00")
+            seen_variants = set()
+            transaction_started = False
+            if not errors:
+                db.execute("BEGIN IMMEDIATE")
+                transaction_started = True
+                for product_id_value, size, quantity_value, price_value in zip(
+                    product_ids, sizes, quantities, prices
+                ):
+                    try:
+                        product_id = int(product_id_value)
+                        quantity = int(quantity_value)
+                        unit_price = Decimal(price_value)
+                        if (
+                            quantity <= 0
+                            or not unit_price.is_finite()
+                            or unit_price < 0
+                        ):
+                            raise ValueError
+                        unit_price = unit_price.quantize(
+                            Decimal("0.01"), rounding=ROUND_HALF_UP
+                        )
+                    except (ValueError, InvalidOperation):
+                        errors.append("Revisa las cantidades y precios de la venta.")
+                        continue
+
+                    product = db.execute(
+                        "SELECT id, name, sku, sizes FROM products WHERE id = ?",
+                        (product_id,),
+                    ).fetchone()
+                    if product is None:
+                        errors.append("Uno de los productos seleccionados ya no existe.")
+                        continue
+
+                    inventory = json.loads(product["sizes"])
+                    if size not in inventory:
+                        errors.append(
+                            f"La talla seleccionada ya no está disponible para {product['name']}."
+                        )
+                        continue
+
+                    variant = (product_id, size)
+                    if variant in seen_variants:
+                        errors.append(
+                            "No repitas el mismo producto y talla en varias líneas."
+                        )
+                        continue
+                    seen_variants.add(variant)
+                    available = inventory[size]
+                    if quantity > available:
+                        errors.append(
+                            f"Stock insuficiente para {product['name']} talla {size}; "
+                            f"disponibles: {available}."
+                        )
+                        continue
+
+                    line_total = (unit_price * quantity).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
+                    total += line_total
+                    items.append({
+                        "product": product,
+                        "inventory": inventory,
+                        "size": size,
+                        "quantity": quantity,
+                        "unit_price": unit_price,
+                        "line_total": line_total,
+                    })
+
+                if amount_received is not None and amount_received < total:
+                    errors.append("El pago recibido no cubre el total de la venta.")
+
+            if errors:
+                if transaction_started:
+                    db.rollback()
+                for error in errors:
+                    flash(error, "error")
+            else:
+                change_given = (amount_received - total).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+                db.execute(
+                    "INSERT INTO sales "
+                    "(sale_date, sold_at, total, amount_received, change_given, cashier_name) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        date.today().isoformat(),
+                        datetime.now().astimezone().isoformat(timespec="seconds"),
+                        float(total),
+                        float(amount_received),
+                        float(change_given),
+                        g.user["display_name"],
+                    ),
+                )
+                sale_id = db.execute("SELECT last_insert_rowid()").fetchone()[0]
+                for item in items:
+                    db.execute(
+                        "INSERT INTO sale_items "
+                        "(sale_id, product_id, product_name, sku, size, quantity, "
+                        "unit_price, line_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            sale_id,
+                            item["product"]["id"],
+                            item["product"]["name"],
+                            item["product"]["sku"],
+                            item["size"],
+                            item["quantity"],
+                            float(item["unit_price"]),
+                            float(item["line_total"]),
+                        ),
+                    )
+                    item["inventory"][item["size"]] -= item["quantity"]
+                    db.execute(
+                        "UPDATE products SET sizes = ? WHERE id = ?",
+                        (
+                            json.dumps(item["inventory"], ensure_ascii=False),
+                            item["product"]["id"],
+                        ),
+                    )
+                db.commit()
+                flash(
+                    f"Venta registrada. Total: ${total:.2f} · "
+                    f"Cambio: ${change_given:.2f}.",
+                    "success",
+                )
+                return redirect(url_for("sales"))
+
+        product_rows = db.execute(
+            "SELECT id, name, sku, category, section, price, sizes "
+            "FROM products ORDER BY name"
+        ).fetchall()
+        return render_template("sales.html", products=product_rows)
+
+    @app.get("/cash-cut")
+    @login_required
+    def cash_cut():
+        selected_date = request.args.get("date", date.today().isoformat())
+        try:
+            selected_date = date.fromisoformat(selected_date).isoformat()
+        except ValueError:
+            abort(400, description="La fecha del corte no es válida.")
+
+        db = get_db()
+        summary = db.execute(
+            "SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total, "
+            "COALESCE(SUM(amount_received), 0) AS received, "
+            "COALESCE(SUM(change_given), 0) AS change "
+            "FROM sales WHERE sale_date = ?",
+            (selected_date,),
+        ).fetchone()
+        sale_rows = db.execute(
+            "SELECT sales.*, "
+            "(SELECT group_concat(product_name || ' · ' || size || ' ×' || quantity, ', ') "
+            "FROM sale_items WHERE sale_id = sales.id) AS items "
+            "FROM sales WHERE sale_date = ? ORDER BY sold_at DESC, id DESC",
+            (selected_date,),
+        ).fetchall()
+        return render_template(
+            "cash_cut.html", selected_date=selected_date,
+            summary=summary, sales=sale_rows,
+        )
 
     @app.route("/products/new", methods=("GET", "POST"))
     @admin_required
@@ -337,9 +584,9 @@ def create_app(test_config=None):
                     db = get_db()
                     db.execute(
                         "INSERT INTO products "
-                        "(name, sku, category, brand, color, cost, price, photo, sizes) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        (values["name"], values["sku"], values["category"], values["brand"],
+                        "(name, sku, category, section, brand, color, cost, price, photo, sizes) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (values["name"], values["sku"], values["category"], values["section"], values["brand"],
                          values["color"], values["cost"], values["price"], values["photo"],
                          json.dumps(values["sizes"])),
                     )
@@ -367,9 +614,9 @@ def create_app(test_config=None):
                 try:
                     db = get_db()
                     db.execute(
-                        "UPDATE products SET name=?, sku=?, category=?, brand=?, color=?, "
+                        "UPDATE products SET name=?, sku=?, category=?, section=?, brand=?, color=?, "
                         "cost=?, price=?, photo=?, sizes=? WHERE id=?",
-                        (values["name"], values["sku"], values["category"], values["brand"],
+                        (values["name"], values["sku"], values["category"], values["section"], values["brand"],
                          values["color"], values["cost"], values["price"], values["photo"],
                          json.dumps(values["sizes"]), product_id),
                     )
