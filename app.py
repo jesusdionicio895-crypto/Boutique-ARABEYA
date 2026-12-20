@@ -848,7 +848,8 @@ def get_db():
 def normalize_legacy_sale_timestamps(db, app_timezone):
     legacy_sales = db.execute(
         "SELECT id, sold_at FROM sales "
-        "WHERE sold_at LIKE '%+00:00' OR sold_at LIKE '%Z'"
+        "WHERE sold_at LIKE ? OR sold_at LIKE ?",
+        ("%+00:00", "%Z"),
     ).fetchall()
     for sale in legacy_sales:
         sold_at = datetime.fromisoformat(sale["sold_at"].replace("Z", "+00:00"))

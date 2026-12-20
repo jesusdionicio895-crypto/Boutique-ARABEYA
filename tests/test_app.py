@@ -39,12 +39,20 @@ class BoutiqueAppTest(unittest.TestCase):
         db = DatabaseConnection(connection, postgres=True)
 
         db.execute("SELECT id FROM users WHERE username = ?", ("maria",))
+        db.execute(
+            "SELECT id FROM sales WHERE sold_at LIKE ? OR sold_at LIKE ?",
+            ("%+00:00", "%Z"),
+        )
         db.execute("BEGIN IMMEDIATE")
 
         self.assertEqual(
             connection.execute.call_args_list,
             [
                 call("SELECT id FROM users WHERE username = %s", ("maria",)),
+                call(
+                    "SELECT id FROM sales WHERE sold_at LIKE %s OR sold_at LIKE %s",
+                    ("%+00:00", "%Z"),
+                ),
                 call("SELECT 1"),
             ],
         )
