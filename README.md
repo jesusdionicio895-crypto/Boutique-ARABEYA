@@ -43,6 +43,7 @@ Aplicación local para administrar el acceso del equipo, el catálogo de product
 
 - Usa el botón de tema para alternar entre modo claro y oscuro; la preferencia se guarda en el navegador.
 - En **Productos → Agregar producto**, captura nombre, SKU único, categoría, marca, color, costo, precio de venta, foto y existencias por talla.
+- Las secciones disponibles son **Dama**, **Caballero**, **Niña**, **Niño** y **Accesorios**.
 - Puedes agregar tantas tallas como necesites; por ejemplo CH, M, G o 24, 26, 28. Una existencia igual a cero es válida.
 - Edita los productos desde el catálogo. Elimina un producto solo desde el botón **Eliminar**.
 - Las alertas del resumen consideran bajas las tallas con 3 piezas o menos.

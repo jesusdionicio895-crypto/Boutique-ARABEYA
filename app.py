@@ -125,6 +125,7 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS section TEXT NOT NULL DEFAULT '';
 
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 LOW_STOCK_LIMIT = 3
+PRODUCT_SECTIONS = ("Dama", "Caballero", "Niña", "Niño", "Accesorios")
 
 
 class DatabaseConnection:
@@ -232,6 +233,7 @@ def create_app(test_config=None):
         return {
             "csrf_token": csrf_token,
             "low_stock_limit": LOW_STOCK_LIMIT,
+            "product_sections": PRODUCT_SECTIONS,
             "product_photo_url": product_photo_url,
         }
 
@@ -286,8 +288,10 @@ def create_app(test_config=None):
 
         if not name or not sku or not category or not section:
             errors.append("Nombre, código/SKU, categoría y sección son obligatorios.")
-        if section not in ("Dama", "Caballero", "Niña"):
-            errors.append("La sección debe ser Dama, Caballero o Niña.")
+        if section not in PRODUCT_SECTIONS:
+            errors.append(
+                "La sección debe ser Dama, Caballero, Niña, Niño o Accesorios."
+            )
 
         try:
             cost = float(request.form.get("cost", ""))

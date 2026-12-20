@@ -177,6 +177,36 @@ class BoutiqueAppTest(unittest.TestCase):
         response = self.client.get("/products?section=Caballero")
         self.assertNotIn("Pijama infantil".encode(), response.data)
 
+    def test_nino_and_accessories_are_available_as_sections(self):
+        for name, sku, category, section in (
+            ("Playera infantil", "NINO-001", "Playeras", "Niño"),
+            ("Bolsa pequeña", "ACC-001", "Accesorios", "Accesorios"),
+        ):
+            response = self.client.post("/products/new", data={
+                "csrf_token": self.csrf("/products/new"),
+                "name": name,
+                "sku": sku,
+                "category": category,
+                "section": section,
+                "cost": "100",
+                "price": "200",
+                "size_names[]": ["Unitalla"],
+                "size_quantities[]": ["2"],
+            })
+            self.assertEqual(response.status_code, 302)
+
+        for section, product_name in (
+            ("Niño", "Playera infantil"),
+            ("Accesorios", "Bolsa pequeña"),
+        ):
+            response = self.client.get(f"/products?section={section}")
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(product_name.encode(), response.data)
+
+        form = self.client.get("/products/new")
+        self.assertIn(b">Ni\xc3\xb1o</option>", form.data)
+        self.assertIn(b">Accesorios</option>", form.data)
+
     def test_multi_item_sale_updates_stock_and_daily_cash_cut(self):
         self.add_product()
         response = self.client.post("/products/new", data={

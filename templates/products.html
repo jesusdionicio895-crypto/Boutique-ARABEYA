@@ -8,7 +8,7 @@
 <section class="panel product-panel">
   <div class="section-tabs" aria-label="Secciones de productos">
     <a class="{{ 'active' if not selected_section else '' }}" href="{{ url_for('products', q=query) }}">Todas</a>
-    {% for section_option in ('Dama', 'Caballero', 'Niña') %}<a class="{{ 'active' if selected_section == section_option else '' }}" href="{{ url_for('products', section=section_option, q=query) }}">{{ section_option }}</a>{% endfor %}
+    {% for section_option in product_sections %}<a class="{{ 'active' if selected_section == section_option else '' }}" href="{{ url_for('products', section=section_option, q=query) }}">{{ section_option }}</a>{% endfor %}
   </div>
   <form class="search-form" method="get" action="{{ url_for('products') }}"><input type="hidden" name="section" value="{{ selected_section }}"><label class="search-box"><span>⌕</span><input type="search" name="q" value="{{ query }}" placeholder="Buscar por nombre, código, categoría o marca…" aria-label="Buscar productos"></label><button class="button subtle" type="submit">Buscar</button></form>
   {% if products %}
