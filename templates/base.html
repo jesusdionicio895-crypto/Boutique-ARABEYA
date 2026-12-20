@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f2f1">
   <title>{% block title %}ARABEYA · Boutique{% endblock %}</title>
+  <script>
+    document.documentElement.dataset.theme =
+      localStorage.getItem("arabeya-theme") === "dark" ? "dark" : "light";
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
@@ -28,6 +32,10 @@
         <a class="{{ 'active' if request.endpoint in ('team', 'team_new') else '' }}" href="{{ url_for('team') }}"><span>♡</span> Mi equipo</a>
         {% endif %}
       </nav>
+      <button class="theme-toggle sidebar-theme-toggle" type="button" data-theme-toggle aria-pressed="false">
+        <span class="theme-toggle-icon" data-theme-icon aria-hidden="true">☀</span>
+        <span data-theme-label>Modo oscuro</span>
+      </button>
       <div class="sidebar-bottom">
         <div class="user-card"><span class="avatar">{{ g.user.display_name[:1]|upper }}</span><span class="user-meta"><strong>{{ g.user.display_name }}</strong><small>{{ 'Administradora' if g.user.role == 'admin' else 'Empleada' }}</small></span></div>
         <form action="{{ url_for('logout') }}" method="post">
@@ -40,7 +48,10 @@
       <header class="mobile-header">
         <div class="mobile-header-top">
           <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">A</span><strong>ARABEYA</strong></a>
-          <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button" type="submit" aria-label="Cerrar sesión">↪</button></form>
+          <div class="mobile-header-actions">
+            <button class="theme-toggle mobile-theme-toggle" type="button" data-theme-toggle aria-label="Cambiar a modo oscuro" aria-pressed="false"><span data-theme-icon aria-hidden="true">☀</span></button>
+            <form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button" type="submit" aria-label="Cerrar sesión">↪</button></form>
+          </div>
         </div>
         <nav class="mobile-nav" aria-label="Navegación principal">
           <a class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span>Resumen</a>
@@ -61,8 +72,48 @@
     </main>
   </div>
 {% else %}
-  <main class="auth-page">{% block auth_content %}{% endblock %}</main>
+  <main class="auth-page">
+    <button class="theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Cambiar a modo oscuro" aria-pressed="false">
+      <span data-theme-icon aria-hidden="true">☀</span>
+      <span data-theme-label>Modo oscuro</span>
+    </button>
+    {% block auth_content %}{% endblock %}
+  </main>
 {% endif %}
 {% block scripts %}{% endblock %}
+<script>
+  (() => {
+    const themeKey = "arabeya-theme";
+    const toggleButtons = document.querySelectorAll("[data-theme-toggle]");
+
+    function applyTheme(theme) {
+      const dark = theme === "dark";
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      localStorage.setItem(themeKey, dark ? "dark" : "light");
+      document.querySelector('meta[name="theme-color"]').content =
+        dark ? "#0d1422" : "#f8f2f1";
+      toggleButtons.forEach(button => {
+        button.setAttribute("aria-pressed", String(dark));
+        button.setAttribute(
+          "aria-label",
+          dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"
+        );
+        const icon = button.querySelector("[data-theme-icon]");
+        if (icon) icon.textContent = dark ? "☾" : "☀";
+        const label = button.querySelector("[data-theme-label]");
+        if (label) label.textContent = dark ? "Modo claro" : "Modo oscuro";
+      });
+    }
+
+    toggleButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        const nextTheme =
+          document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+      });
+    });
+    applyTheme(document.documentElement.dataset.theme);
+  })();
+</script>
 </body>
 </html>

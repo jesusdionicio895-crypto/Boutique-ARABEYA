@@ -114,6 +114,15 @@ class BoutiqueAppTest(unittest.TestCase):
         self.assertIn(b"Talla CH", response.data)
         self.assertIn(b"2 piezas", response.data)
 
+    def test_theme_toggle_is_available_when_logged_in_and_on_login(self):
+        response = self.client.get("/products")
+        self.assertEqual(response.data.count(b"data-theme-toggle"), 3)
+
+        self.client.post("/logout", data={"csrf_token": self.csrf("/")})
+        response = self.client.get("/login")
+        self.assertEqual(response.data.count(b"data-theme-toggle"), 2)
+        self.assertIn(b"arabeya-theme", response.data)
+
     def test_pijamas_can_be_assigned_to_a_section_and_filtered(self):
         response = self.client.post("/products/new", data={
             "csrf_token": self.csrf("/products/new"),
