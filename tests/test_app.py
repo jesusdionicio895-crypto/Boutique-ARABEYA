@@ -123,6 +123,37 @@ class BoutiqueAppTest(unittest.TestCase):
         self.assertEqual(response.data.count(b"data-theme-toggle"), 2)
         self.assertIn(b"arabeya-theme", response.data)
 
+    def test_cash_cut_uses_postgres_string_aggregation(self):
+        from flask import g
+
+        class Result:
+            def fetchone(self):
+                return {"count": 0, "total": 0, "received": 0, "change": 0}
+
+            def fetchall(self):
+                return []
+
+        class PostgresConnection:
+            is_postgres = True
+
+            def __init__(self):
+                self.queries = []
+
+            def execute(self, query, _parameters=()):
+                self.queries.append(query)
+                return Result()
+
+        database = PostgresConnection()
+        with self.app.test_request_context("/cash-cut"):
+            g.user = {"id": 1, "role": "admin", "display_name": "Prueba"}
+            with patch("app.get_db", return_value=database):
+                response = self.app.view_functions["cash_cut"]()
+
+        sales_query = next(query for query in database.queries if "SELECT sales.*" in query)
+        self.assertIn("string_agg(", sales_query)
+        self.assertIn("CAST(quantity AS TEXT)", sales_query)
+        self.assertIn("Sin ventas registradas", response)
+
     def test_pijamas_can_be_assigned_to_a_section_and_filtered(self):
         response = self.client.post("/products/new", data={
             "csrf_token": self.csrf("/products/new"),

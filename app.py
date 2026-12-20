@@ -664,9 +664,12 @@ def create_app(test_config=None):
             "FROM sales WHERE sale_date = ?",
             (selected_date,),
         ).fetchone()
+        item_label = (
+            "product_name || ' · ' || size || ' ×' || CAST(quantity AS TEXT)"
+        )
+        aggregation = "string_agg" if db.is_postgres else "group_concat"
         sale_rows = db.execute(
-            "SELECT sales.*, "
-            "(SELECT group_concat(product_name || ' · ' || size || ' ×' || quantity, ', ') "
+            f"SELECT sales.*, (SELECT {aggregation}({item_label}, ', ') "
             "FROM sale_items WHERE sale_id = sales.id) AS items "
             "FROM sales WHERE sale_date = ? ORDER BY sold_at DESC, id DESC",
             (selected_date,),
