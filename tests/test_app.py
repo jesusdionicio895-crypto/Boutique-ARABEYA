@@ -176,7 +176,7 @@ class BoutiqueAppTest(unittest.TestCase):
         sales_query = next(query for query in database.queries if "SELECT sales.*" in query)
         self.assertIn("string_agg(", sales_query)
         self.assertIn("CAST(quantity AS TEXT)", sales_query)
-        self.assertIn("22:07", body)
+        self.assertIn("22:07:00", body)
         self.assertIn("Pijama vendido · M ×1", body)
         self.assertNotIn("<built-in method items", body)
 
