@@ -57,9 +57,20 @@ Aplicación local para administrar el acceso del equipo, el catálogo de product
 
 ## Datos y privacidad
 
-La información se guarda en `instance/boutique.db` en esta computadora. Las fotos se guardan en `static/uploads`. La aplicación crea una clave local en `instance/secret.key` y guarda las contraseñas como hashes; no publiques ni compartas la carpeta `instance`.
+Sin `DATABASE_URL`, la información se guarda en `instance/boutique.db` en esta computadora. Las fotos se guardan en `static/uploads`. La aplicación crea una clave local en `instance/secret.key` y guarda las contraseñas como hashes; no publiques ni compartas la carpeta `instance`.
 
 Esta versión escucha solo en la propia computadora (`127.0.0.1`) y no está publicada en internet. Para usarla en varias computadoras se requiere una configuración de servidor segura.
+
+## Conectar una base de datos Neon
+
+La aplicación usa SQLite localmente. Para usar PostgreSQL en Neon:
+
+1. Crea un proyecto en Neon y copia la cadena de conexión PostgreSQL (incluye `sslmode=require`; puedes usar la URL pooled).
+2. En Render, abre el servicio `arabeya-boutique`, entra a **Environment** y agrega `DATABASE_URL` con la cadena de conexión. Guárdala como variable secreta y nunca la escribas en el código ni la subas a GitHub.
+3. Guarda los cambios en Render para que vuelva a desplegar. Al iniciar, la aplicación crea las tablas que necesita en Neon.
+4. Si la base de Neon está vacía, visita `/setup` para crear la cuenta administradora y vuelve a capturar tus productos y cuentas de empleadas. La base SQLite de esta computadora y cualquier base anterior de Render no se copian automáticamente; esta aplicación no incluye una herramienta de importación.
+
+Neon conserva los datos de productos, existencias, usuarios y ventas. Las fotos siguen guardándose como archivos en `static/uploads`, por lo que necesitan almacenamiento persistente independiente en Render.
 
 ## Publicar una demo en internet
 
@@ -71,7 +82,7 @@ El archivo `render.yaml` configura el servicio de Render, pero no lo publica aut
 2. En Render, crea un **Blueprint** y conecta el repositorio de GitHub. Render leerá `render.yaml` y mostrará los recursos y el costo antes de crearlos.
 3. Cuando termine el despliegue, abre la URL que Render asignó y visita `/setup` para crear la primera cuenta administradora. El código de configuración inicial está en la variable `BOOTSTRAP_TOKEN` del panel de Render; mantenlo privado.
 
-La configuración gratuita usa almacenamiento temporal: los datos y las fotos pueden borrarse cuando el servicio se reinicie o se despliegue de nuevo. Para usarla de forma real necesitas un disco persistente y un plan de pago. Antes de compartir la demo, usa solo productos ficticios y una cuenta temporal. Esta versión no incluye copias de seguridad automáticas; no cargues datos personales ni uses la demo para ventas reales.
+Sin `DATABASE_URL`, Render usa SQLite en el disco temporal gratuito y los datos pueden borrarse al reiniciar o desplegar. Configura Neon para conservar la base de datos. Las fotos aún requieren almacenamiento persistente y esta versión no incluye copias de seguridad automáticas; no cargues datos personales ni uses la demo para ventas reales.
 
 ## Etapas propuestas
 

@@ -3,10 +3,11 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, call, patch
 
 from PIL import Image
 
-from app import create_app
+from app import DatabaseConnection, create_app
 
 
 class BoutiqueAppTest(unittest.TestCase):
@@ -17,6 +18,7 @@ class BoutiqueAppTest(unittest.TestCase):
             "TESTING": True,
             "SECRET_KEY": "test-key",
             "DATABASE": str(root / "test.db"),
+            "DATABASE_URL": "",
             "UPLOAD_FOLDER": str(root / "uploads"),
         })
         self.client = self.app.test_client()
@@ -24,6 +26,43 @@ class BoutiqueAppTest(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def test_postgres_adapter_translates_placeholders_and_sale_lock(self):
+        connection = Mock()
+        db = DatabaseConnection(connection, postgres=True)
+
+        db.execute("SELECT id FROM users WHERE username = ?", ("maria",))
+        db.execute("BEGIN IMMEDIATE")
+
+        self.assertEqual(
+            connection.execute.call_args_list,
+            [
+                call("SELECT id FROM users WHERE username = %s", ("maria",)),
+                call("SELECT 1"),
+            ],
+        )
+
+    def test_app_initializes_postgres_schema_from_database_url(self):
+        root = Path(self.temp_dir.name)
+        connection = Mock()
+        with patch("app.psycopg.connect", return_value=connection):
+            create_app({
+                "TESTING": True,
+                "SECRET_KEY": "test-key",
+                "DATABASE": str(root / "unused.db"),
+                "DATABASE_URL": "postgresql://test:secret@localhost/test",
+                "UPLOAD_FOLDER": str(root / "uploads"),
+            })
+
+        statements = [
+            call_args.args[0]
+            for call_args in connection.execute.call_args_list
+        ]
+        self.assertTrue(any("CREATE TABLE IF NOT EXISTS users" in sql for sql in statements))
+        self.assertTrue(any("CREATE TABLE IF NOT EXISTS sales" in sql for sql in statements))
+        self.assertTrue(any("ALTER TABLE products ADD COLUMN IF NOT EXISTS section" in sql for sql in statements))
+        connection.commit.assert_called_once()
+        connection.close.assert_called_once()
 
     def csrf(self, path):
         response = self.client.get(path)
@@ -215,6 +254,7 @@ class BoutiqueAppTest(unittest.TestCase):
             "TESTING": True,
             "SECRET_KEY": "test-key",
             "DATABASE": str(root / "guarded.db"),
+            "DATABASE_URL": "",
             "UPLOAD_FOLDER": str(root / "guarded-uploads"),
             "BOOTSTRAP_TOKEN": "initial-secret-code",
         })
