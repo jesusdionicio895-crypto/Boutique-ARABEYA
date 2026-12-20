@@ -73,6 +73,7 @@ La aplicación usa SQLite localmente. Para usar PostgreSQL en Neon:
 4. Si la base de Neon está vacía, visita `/setup` para crear la cuenta administradora y vuelve a capturar tus productos y cuentas de empleadas. La base SQLite de esta computadora y cualquier base anterior de Render no se copian automáticamente; esta aplicación no incluye una herramienta de importación.
 
 Neon conserva los datos de productos, existencias, usuarios y ventas. Las fotos siguen guardándose como archivos en `static/uploads`, por lo que necesitan almacenamiento persistente independiente en Render.
+La hora y la fecha de las ventas usan `APP_TIMEZONE` (por defecto `America/Mexico_City`); en Render el archivo `render.yaml` configura esa zona para el corte diario.
 
 ## Publicar una demo en internet
 

@@ -20,7 +20,7 @@
   <div class="table-wrap">
     <table class="cash-sales-table">
       <thead><tr><th>HORA</th><th>PRODUCTOS</th><th>ATENDIÓ</th><th>TOTAL</th><th>PAGÓ</th><th>CAMBIO</th></tr></thead>
-      <tbody>{% for sale in sales %}<tr><td>{{ sale.sold_at[11:16] }}</td><td>{{ sale.items }}</td><td>{{ sale.cashier_name }}</td><td class="money">${{ '%.2f'|format(sale.total) }}</td><td>${{ '%.2f'|format(sale.amount_received) }}</td><td>${{ '%.2f'|format(sale.change_given) }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for sale in sales %}<tr><td>{{ sale.sold_at|local_time }}</td><td>{{ sale["items"] or '—' }}</td><td>{{ sale.cashier_name }}</td><td class="money">${{ '%.2f'|format(sale.total) }}</td><td>${{ '%.2f'|format(sale.amount_received) }}</td><td>${{ '%.2f'|format(sale.change_given) }}</td></tr>{% endfor %}</tbody>
     </table>
   </div>
   {% else %}<div class="empty-state"><span class="empty-icon">✧</span><strong>Sin ventas registradas</strong><p>No se encontraron ventas para esta fecha.</p></div>{% endif %}

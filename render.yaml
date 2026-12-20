@@ -19,3 +19,5 @@ services:
         value: "true"
       - key: DATABASE_URL
         sync: false
+      - key: APP_TIMEZONE
+        value: America/Mexico_City

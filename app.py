@@ -8,6 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from functools import wraps
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.rows import dict_row
@@ -170,6 +171,7 @@ def create_app(test_config=None):
             "ARABEYA_UPLOAD_FOLDER", str(Path(app.static_folder) / "uploads")
         ),
         BOOTSTRAP_TOKEN=os.environ.get("BOOTSTRAP_TOKEN", ""),
+        APP_TIMEZONE=os.environ.get("APP_TIMEZONE", "America/Mexico_City"),
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
@@ -177,6 +179,7 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+    app_timezone = ZoneInfo(app.config["APP_TIMEZONE"])
 
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
     if app.config["DATABASE_URL"]:
@@ -185,6 +188,7 @@ def create_app(test_config=None):
             for statement in POSTGRES_SCHEMA.split(";"):
                 if statement.strip():
                     db.execute(statement)
+            normalize_legacy_sale_timestamps(db, app_timezone)
             db.commit()
         finally:
             db.close()
@@ -200,6 +204,7 @@ def create_app(test_config=None):
                 db.execute(
                     "ALTER TABLE products ADD COLUMN section TEXT NOT NULL DEFAULT ''"
                 )
+            normalize_legacy_sale_timestamps(db, app_timezone)
             db.commit()
         finally:
             db.close()
@@ -240,6 +245,13 @@ def create_app(test_config=None):
     @app.template_filter("from_json")
     def from_json(value):
         return json.loads(value)
+
+    @app.template_filter("local_time")
+    def local_time(value):
+        sold_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if sold_at.tzinfo is None:
+            sold_at = sold_at.replace(tzinfo=app_timezone)
+        return sold_at.astimezone(app_timezone).strftime("%H:%M")
 
     @app.teardown_appcontext
     def close_db(_error=None):
@@ -364,7 +376,7 @@ def create_app(test_config=None):
         products = db.execute(
             "SELECT COUNT(*) AS count FROM products"
         ).fetchone()["count"]
-        today = date.today().isoformat()
+        today = datetime.now(app_timezone).date().isoformat()
         sales_summary = db.execute(
             "SELECT COUNT(*) AS count, COALESCE(SUM(total), 0) AS total "
             "FROM sales WHERE sale_date = ?",
@@ -597,8 +609,8 @@ def create_app(test_config=None):
                     "VALUES (?, ?, ?, ?, ?, ?)"
                 )
                 sale_values = (
-                    date.today().isoformat(),
-                    datetime.now().astimezone().isoformat(timespec="seconds"),
+                    datetime.now(app_timezone).date().isoformat(),
+                    datetime.now(app_timezone).isoformat(timespec="seconds"),
                     float(total),
                     float(amount_received),
                     float(change_given),
@@ -654,7 +666,9 @@ def create_app(test_config=None):
     @app.get("/cash-cut")
     @login_required
     def cash_cut():
-        selected_date = request.args.get("date", date.today().isoformat())
+        selected_date = request.args.get(
+            "date", datetime.now(app_timezone).date().isoformat()
+        )
         try:
             selected_date = date.fromisoformat(selected_date).isoformat()
         except ValueError:
@@ -829,6 +843,26 @@ def get_db():
             connection.row_factory = sqlite3.Row
             g.db = DatabaseConnection(connection)
     return g.db
+
+
+def normalize_legacy_sale_timestamps(db, app_timezone):
+    legacy_sales = db.execute(
+        "SELECT id, sold_at FROM sales "
+        "WHERE sold_at LIKE '%+00:00' OR sold_at LIKE '%Z'"
+    ).fetchall()
+    for sale in legacy_sales:
+        sold_at = datetime.fromisoformat(sale["sold_at"].replace("Z", "+00:00"))
+        if sold_at.tzinfo is None:
+            continue
+        local_sold_at = sold_at.astimezone(app_timezone)
+        db.execute(
+            "UPDATE sales SET sale_date = ?, sold_at = ? WHERE id = ?",
+            (
+                local_sold_at.date().isoformat(),
+                local_sold_at.isoformat(timespec="seconds"),
+                sale["id"],
+            ),
+        )
 
 
 def remove_uploaded_photo(photo, upload_folder):

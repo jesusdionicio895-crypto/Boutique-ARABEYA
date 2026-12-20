@@ -1,13 +1,19 @@
 from io import BytesIO
 import re
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from unittest.mock import Mock, call, patch
 
 from PIL import Image
 
-from app import DatabaseConnection, create_app
+from app import (
+    DatabaseConnection,
+    create_app,
+    normalize_legacy_sale_timestamps,
+)
 
 
 class BoutiqueAppTest(unittest.TestCase):
@@ -20,6 +26,7 @@ class BoutiqueAppTest(unittest.TestCase):
             "DATABASE": str(root / "test.db"),
             "DATABASE_URL": "",
             "UPLOAD_FOLDER": str(root / "uploads"),
+            "APP_TIMEZONE": "America/Mexico_City",
         })
         self.client = self.app.test_client()
         self.create_admin()
@@ -45,6 +52,7 @@ class BoutiqueAppTest(unittest.TestCase):
     def test_app_initializes_postgres_schema_from_database_url(self):
         root = Path(self.temp_dir.name)
         connection = Mock()
+        connection.execute.return_value.fetchall.return_value = []
         with patch("app.psycopg.connect", return_value=connection):
             create_app({
                 "TESTING": True,
@@ -131,7 +139,14 @@ class BoutiqueAppTest(unittest.TestCase):
                 return {"count": 0, "total": 0, "received": 0, "change": 0}
 
             def fetchall(self):
-                return []
+                return [{
+                    "sold_at": "2026-01-15T04:07:00+00:00",
+                    "items": "Pijama vendido · M ×1",
+                    "cashier_name": "Prueba",
+                    "total": 20,
+                    "amount_received": 50,
+                    "change_given": 30,
+                }]
 
         class PostgresConnection:
             is_postgres = True
@@ -148,11 +163,36 @@ class BoutiqueAppTest(unittest.TestCase):
             g.user = {"id": 1, "role": "admin", "display_name": "Prueba"}
             with patch("app.get_db", return_value=database):
                 response = self.app.view_functions["cash_cut"]()
+        body = response
 
         sales_query = next(query for query in database.queries if "SELECT sales.*" in query)
         self.assertIn("string_agg(", sales_query)
         self.assertIn("CAST(quantity AS TEXT)", sales_query)
-        self.assertIn("Sin ventas registradas", response)
+        self.assertIn("22:07", body)
+        self.assertIn("Pijama vendido · M ×1", body)
+        self.assertNotIn("<built-in method items", body)
+
+    def test_legacy_utc_sale_timestamps_are_migrated_to_app_timezone(self):
+        connection = sqlite3.connect(":memory:")
+        connection.row_factory = sqlite3.Row
+        connection.execute(
+            "CREATE TABLE sales (id INTEGER PRIMARY KEY, sale_date TEXT, sold_at TEXT)"
+        )
+        connection.execute(
+            "INSERT INTO sales VALUES (1, '2026-01-15', '2026-01-15T04:07:00+00:00')"
+        )
+        database = DatabaseConnection(connection)
+
+        normalize_legacy_sale_timestamps(
+            database, ZoneInfo("America/Mexico_City")
+        )
+        sale = database.execute(
+            "SELECT sale_date, sold_at FROM sales WHERE id = 1"
+        ).fetchone()
+
+        self.assertEqual(sale["sale_date"], "2026-01-14")
+        self.assertEqual(sale["sold_at"], "2026-01-14T22:07:00-06:00")
+        connection.close()
 
     def test_pijamas_can_be_assigned_to_a_section_and_filtered(self):
         response = self.client.post("/products/new", data={
