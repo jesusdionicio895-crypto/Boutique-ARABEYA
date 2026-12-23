@@ -78,6 +78,13 @@ class BoutiqueAppTest(unittest.TestCase):
         self.assertTrue(any("CREATE TABLE IF NOT EXISTS sales" in sql for sql in statements))
         self.assertTrue(any("CREATE TABLE IF NOT EXISTS cash_movements" in sql for sql in statements))
         self.assertTrue(any("ALTER TABLE products ADD COLUMN IF NOT EXISTS section" in sql for sql in statements))
+        normalization_query = next(
+            call_args
+            for call_args in connection.execute.call_args_list
+            if "WHERE sold_at LIKE" in call_args.args[0]
+        )
+        self.assertIn("%s", normalization_query.args[0])
+        self.assertEqual(normalization_query.args[1], ("%+00:00", "%Z"))
         connection.commit.assert_called_once()
         connection.close.assert_called_once()
 

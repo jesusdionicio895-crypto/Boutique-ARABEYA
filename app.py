@@ -204,7 +204,9 @@ def create_app(test_config=None):
             for statement in POSTGRES_SCHEMA.split(";"):
                 if statement.strip():
                     db.execute(statement)
-            normalize_legacy_sale_timestamps(db, app_timezone)
+            normalize_legacy_sale_timestamps(
+                DatabaseConnection(db, postgres=True), app_timezone
+            )
             db.commit()
         finally:
             db.close()
