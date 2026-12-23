@@ -76,6 +76,7 @@ class BoutiqueAppTest(unittest.TestCase):
         ]
         self.assertTrue(any("CREATE TABLE IF NOT EXISTS users" in sql for sql in statements))
         self.assertTrue(any("CREATE TABLE IF NOT EXISTS sales" in sql for sql in statements))
+        self.assertTrue(any("CREATE TABLE IF NOT EXISTS cash_movements" in sql for sql in statements))
         self.assertTrue(any("ALTER TABLE products ADD COLUMN IF NOT EXISTS section" in sql for sql in statements))
         connection.commit.assert_called_once()
         connection.close.assert_called_once()
@@ -143,18 +144,24 @@ class BoutiqueAppTest(unittest.TestCase):
         from flask import g
 
         class Result:
+            def __init__(self, one=None, many=None):
+                self.one = one
+                self.many = many or []
+
             def fetchone(self):
-                return {"count": 0, "total": 0, "received": 0, "change": 0}
+                return self.one
 
             def fetchall(self):
-                return [{
+                return self.many
+
+        sale_row = {
                     "sold_at": "2026-01-15T04:07:00+00:00",
                     "items": "Pijama vendido · M ×1",
                     "cashier_name": "Prueba",
                     "total": 20,
                     "amount_received": 50,
                     "change_given": 30,
-                }]
+                }
 
         class PostgresConnection:
             is_postgres = True
@@ -164,6 +171,14 @@ class BoutiqueAppTest(unittest.TestCase):
 
             def execute(self, query, _parameters=()):
                 self.queries.append(query)
+                if "SELECT COUNT(*) AS count" in query:
+                    return Result({
+                        "count": 0, "total": 0, "received": 0, "change": 0,
+                    })
+                if "SUM(amount)" in query:
+                    return Result({"total": 0})
+                if "SELECT sales.*" in query:
+                    return Result(many=[sale_row])
                 return Result()
 
         database = PostgresConnection()
@@ -179,6 +194,38 @@ class BoutiqueAppTest(unittest.TestCase):
         self.assertIn("22:07:00", body)
         self.assertIn("Pijama vendido · M ×1", body)
         self.assertNotIn("<built-in method items", body)
+
+    def test_cash_outflow_is_listed_and_deducted_from_expected_cash(self):
+        self.add_product()
+        sale_response = self.client.post("/sales", data={
+            "csrf_token": self.csrf("/sales"),
+            "product_ids[]": ["1"],
+            "sizes[]": ["M"],
+            "quantities[]": ["1"],
+            "prices[]": ["100"],
+            "amount_received": "100",
+        }, follow_redirects=True)
+        self.assertIn("1 × Blusa de prueba (M)".encode(), sale_response.data)
+
+        invalid_response = self.client.post("/cash-movements", data={
+            "csrf_token": self.csrf("/cash-cut"),
+            "description": "Compra de Fabuloso",
+            "amount": "0",
+        }, follow_redirects=True)
+        self.assertIn("Ingresa un monto válido mayor que cero".encode(), invalid_response.data)
+        self.assertIn(b"$0.00", invalid_response.data)
+
+        cash_cut = self.client.post("/cash-movements", data={
+            "csrf_token": self.csrf("/cash-cut"),
+            "description": "Compra de Fabuloso",
+            "amount": "150.00",
+        }, follow_redirects=True)
+        self.assertEqual(cash_cut.status_code, 200)
+        self.assertIn("Blusa de prueba · M ×1".encode(), cash_cut.data)
+        self.assertIn("Compra de Fabuloso".encode(), cash_cut.data)
+        self.assertIn(b"$100.00", cash_cut.data)
+        self.assertIn(b"$150.00", cash_cut.data)
+        self.assertIn(b"$-50.00", cash_cut.data)
 
     def test_legacy_utc_sale_timestamps_are_migrated_to_app_timezone(self):
         connection = sqlite3.connect(":memory:")

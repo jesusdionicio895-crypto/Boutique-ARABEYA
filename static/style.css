@@ -165,7 +165,14 @@ h2 { margin-bottom: 0; font-size: 22px; }
 .sale-checkout > .button { min-width: 160px; }
 .cash-date-form { display: flex; max-width: 460px; align-items: flex-end; gap: 10px; margin-bottom: 20px; }
 .cash-date-form label { flex: 1; }
-.cash-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cash-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cash-movement-form { display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(180px, 1fr) minmax(130px, .7fr) auto; align-items: end; gap: 14px; margin-bottom: 20px; }
+.cash-movement-form h2 { margin: 3px 0 4px; font-size: 19px; }
+.cash-movement-form p { margin: 0; font-size: 11px; }
+.cash-movement-form label { display: flex; min-width: 0; flex-direction: column; gap: 7px; color: #65595c; font-size: 10px; font-weight: 600; }
+.cash-movement-form input { width: 100%; height: 40px; min-width: 0; padding: 0 10px; border: 1px solid #eae1e2; border-radius: 7px; background: #fff; color: var(--ink); font-size: 11px; }
+.cash-movement-form input:focus { border-color: #c7959d; box-shadow: 0 0 0 3px rgba(189, 133, 143, .1); outline: 0; }
+.cash-movement-form .button { white-space: nowrap; }
 .cash-sales-panel { padding: 20px 0 0; overflow: hidden; }
 .cash-sales-panel > .section-heading { padding: 0 22px; }
 .cash-sales-table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -259,6 +266,9 @@ h2 { margin-bottom: 0; font-size: 22px; }
   .sale-checkout > .button { width: 100%; }
   .cash-date-form { align-items: stretch; flex-direction: column; }
   .cash-date-form .button { width: 100%; }
+  .cash-movement-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cash-movement-form > div:first-child { grid-column: 1 / -1; }
+  .cash-movement-form .button { width: 100%; }
   .form-section { padding: 20px 17px; }
   .field-grid { gap: 13px 11px; }
   .field-grid label { font-size: 10px; }
@@ -275,6 +285,8 @@ h2 { margin-bottom: 0; font-size: 22px; }
   .auth-brand { margin-bottom: 29px; }
   .auth-card h1 { font-size: 30px; }
   .stat-grid { grid-template-columns: 1fr; }
+  .cash-movement-form { grid-template-columns: 1fr; }
+  .cash-movement-form > div:first-child { grid-column: auto; }
   .field-grid { grid-template-columns: 1fr; }
   .span-2 { grid-column: auto; }
   .form-actions { flex-direction: column; }
@@ -357,13 +369,15 @@ h2 { margin-bottom: 0; font-size: 22px; }
 :root[data-theme="dark"] .sale-line input,
 :root[data-theme="dark"] .sale-totals input,
 :root[data-theme="dark"] .cash-date-form input,
+:root[data-theme="dark"] .cash-movement-form input,
 :root[data-theme="dark"] .size-edit-row input { border-color: #3a4860; background: #111b2b; color: var(--ink); }
 :root[data-theme="dark"] .button.subtle:hover { border-color: #719feb; color: #a8caff; }
 :root[data-theme="dark"] .field-grid label,
 :root[data-theme="dark"] .form-stack label,
 :root[data-theme="dark"] .sale-line label,
 :root[data-theme="dark"] .sale-totals label,
-:root[data-theme="dark"] .cash-date-form label { color: #c0cad8; }
+:root[data-theme="dark"] .cash-date-form label,
+:root[data-theme="dark"] .cash-movement-form label { color: #c0cad8; }
 :root[data-theme="dark"] .field-grid input::placeholder,
 :root[data-theme="dark"] .form-stack input::placeholder,
 :root[data-theme="dark"] .search-box input::placeholder { color: #8795aa; }

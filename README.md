@@ -48,8 +48,8 @@ Aplicación local para administrar el acceso del equipo, el catálogo de product
 - Edita los productos desde el catálogo. Elimina un producto solo desde el botón **Eliminar**.
 - Las alertas del resumen consideran bajas las tallas con 3 piezas o menos.
 - En **Mi equipo**, crea cuentas de empleadas. Cada una tiene su propio usuario y contraseña.
-- En **Ventas**, agrega uno o varios productos y sus tallas. Puedes ajustar el precio unitario para esa venta, indicar cuánto pagó el cliente y revisar el cambio antes de cobrar. La venta descuenta las piezas del inventario y se guarda en el historial.
-- En **Corte de caja**, consulta el total y detalle de las ventas de cualquier fecha. El corte es un resumen y no bloquea nuevas ventas. El total neto ya descuenta el cambio entregado; no incluye fondo inicial, otros movimientos de efectivo ni métodos de pago distintos al efectivo.
+- En **Ventas**, agrega uno o varios productos y sus tallas. Puedes ajustar el precio unitario para esa venta, indicar cuánto pagó el cliente y revisar el cambio antes de cobrar. La confirmación muestra los productos vendidos; la venta descuenta las piezas del inventario y se guarda en el historial.
+- En **Corte de caja**, consulta las ventas y sus productos por fecha. Registra gastos o retiros de efectivo (por ejemplo, Fabuloso) con su concepto e importe; se muestran por separado y se descuentan de las ventas netas para calcular el efectivo esperado en caja. El corte es un resumen y no bloquea nuevas ventas. No incluye fondo inicial ni métodos de pago distintos al efectivo.
 
 ### Empleada
 
