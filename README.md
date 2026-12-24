@@ -49,12 +49,12 @@ Aplicación local para administrar el acceso del equipo, el catálogo de product
 - Las alertas del resumen consideran bajas las tallas con 3 piezas o menos.
 - En **Mi equipo**, crea cuentas de empleadas. Cada una tiene su propio usuario y contraseña.
 - En **Ventas**, agrega uno o varios productos y sus tallas. Puedes ajustar el precio unitario para esa venta, indicar cuánto pagó el cliente y revisar el cambio antes de cobrar. La confirmación muestra los productos vendidos; la venta descuenta las piezas del inventario y se guarda en el historial.
-- En **Corte de caja**, consulta las ventas y sus productos por fecha. Registra gastos o retiros de efectivo (por ejemplo, Fabuloso) con su concepto e importe; se muestran por separado y se descuentan de las ventas netas para calcular el efectivo esperado en caja. El corte es un resumen y no bloquea nuevas ventas. No incluye fondo inicial ni métodos de pago distintos al efectivo.
+- En **Corte de caja**, consulta las ventas y sus productos por fecha. Registra gastos o retiros de efectivo (por ejemplo, Fabuloso) con su concepto e importe; se muestran por separado y se descuentan de las ventas netas para calcular el efectivo esperado en caja. La administradora puede eliminar cualquier venta o salida; una empleada solo puede eliminar sus propios registros. Al eliminar una venta, sus piezas regresan al inventario. No incluye fondo inicial ni métodos de pago distintos al efectivo.
 
 ### Empleada
 
 - Inicia sesión con los datos que le compartió la administradora.
-- Puede registrar ventas, consultar el inventario, modificar o eliminar productos existentes y revisar el corte de caja. Las ventas anteriores se conservan aunque se elimine un producto.
+- Puede registrar ventas, consultar el inventario, modificar o eliminar productos existentes y revisar el corte de caja. Puede eliminar sus propias ventas o salidas; las piezas de una venta eliminada regresan al inventario. Las ventas anteriores se conservan aunque se elimine un producto.
 - No puede ver los costos de compra, agregar productos nuevos ni crear/eliminar cuentas.
 
 ## Datos y privacidad

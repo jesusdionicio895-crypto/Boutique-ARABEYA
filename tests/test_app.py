@@ -163,13 +163,14 @@ class BoutiqueAppTest(unittest.TestCase):
                 return self.many
 
         sale_row = {
-                    "sold_at": "2026-01-15T04:07:00+00:00",
-                    "items": "Pijama vendido · M ×1",
-                    "cashier_name": "Prueba",
-                    "total": 20,
-                    "amount_received": 50,
-                    "change_given": 30,
-                }
+            "id": 1,
+            "sold_at": "2026-01-15T04:07:00+00:00",
+            "items": "Pijama vendido · M ×1",
+            "cashier_name": "Prueba",
+            "total": 20,
+            "amount_received": 50,
+            "change_given": 30,
+        }
 
         class PostgresConnection:
             is_postgres = True
@@ -239,6 +240,98 @@ class BoutiqueAppTest(unittest.TestCase):
         self.assertIn(b"$100.00", cash_cut.data)
         self.assertIn(b"$150.00", cash_cut.data)
         self.assertIn(b"$-50.00", cash_cut.data)
+
+    def test_employee_can_remove_own_test_sale_and_outflow(self):
+        response = self.client.post("/products/new", data={
+            "csrf_token": self.csrf("/products/new"),
+            "name": "Pijama de prueba",
+            "sku": "PJ-TEST",
+            "category": "Pijamas",
+            "section": "Dama",
+            "cost": "100",
+            "price": "250",
+            "size_names[]": ["Unitalla"],
+            "size_quantities[]": ["3"],
+        })
+        self.assertEqual(response.status_code, 302)
+        response = self.client.post("/team/new", data={
+            "csrf_token": self.csrf("/team/new"),
+            "display_name": "Ana Empleada",
+            "username": "ana",
+            "password": "clave-de-ana",
+        })
+        self.assertEqual(response.status_code, 302)
+
+        self.client.post("/logout", data={"csrf_token": self.csrf("/")})
+        self.login("ana", "clave-de-ana")
+        response = self.client.post("/sales", data={
+            "csrf_token": self.csrf("/sales"),
+            "product_ids[]": ["1"],
+            "sizes[]": ["Unitalla"],
+            "quantities[]": ["1"],
+            "prices[]": ["250"],
+            "amount_received": "250",
+        })
+        self.assertEqual(response.status_code, 302)
+        response = self.client.post("/cash-movements", data={
+            "csrf_token": self.csrf("/cash-cut"),
+            "description": "Compra de Fabuloso",
+            "amount": "150",
+        })
+        self.assertEqual(response.status_code, 302)
+
+        cash_cut = self.client.get("/cash-cut")
+        self.assertIn(b"Eliminar venta", cash_cut.data)
+        self.assertIn(b"Eliminar salida", cash_cut.data)
+        self.assertIn(b"$100.00", cash_cut.data)
+
+        self.client.post("/logout", data={"csrf_token": self.csrf("/")})
+        self.login("maria", "contrasena-segura")
+        response = self.client.post("/team/new", data={
+            "csrf_token": self.csrf("/team/new"),
+            "display_name": "Beto Empleado",
+            "username": "beto",
+            "password": "clave-de-beto",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.client.post("/logout", data={"csrf_token": self.csrf("/")})
+        self.login("beto", "clave-de-beto")
+        self.assertEqual(
+            self.client.post(
+                "/sales/1/delete",
+                data={"csrf_token": self.csrf("/cash-cut")},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(
+                "/cash-movements/1/delete",
+                data={"csrf_token": self.csrf("/cash-cut")},
+            ).status_code,
+            403,
+        )
+
+        self.client.post("/logout", data={"csrf_token": self.csrf("/")})
+        self.login("ana", "clave-de-ana")
+        response = self.client.post("/sales/1/delete", data={
+            "csrf_token": self.csrf("/cash-cut"),
+        })
+        self.assertEqual(response.status_code, 302)
+        with self.app.app_context():
+            from app import get_db
+
+            product = get_db().execute(
+                "SELECT sizes FROM products WHERE id = 1"
+            ).fetchone()
+        self.assertEqual(json.loads(product["sizes"])["Unitalla"], 3)
+
+        response = self.client.post("/cash-movements/1/delete", data={
+            "csrf_token": self.csrf("/cash-cut"),
+        })
+        self.assertEqual(response.status_code, 302)
+        cash_cut = self.client.get("/cash-cut")
+        self.assertIn(b"Sin ventas registradas", cash_cut.data)
+        self.assertIn(b"Sin salidas de efectivo", cash_cut.data)
 
     def test_legacy_utc_sale_timestamps_are_migrated_to_app_timezone(self):
         connection = sqlite3.connect(":memory:")

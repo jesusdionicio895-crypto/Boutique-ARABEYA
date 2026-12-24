@@ -689,6 +689,71 @@ def create_app(test_config=None):
         ).fetchall()
         return render_template("sales.html", products=product_rows)
 
+    @app.post("/sales/<int:sale_id>/delete")
+    @login_required
+    def sale_delete(sale_id):
+        db = get_db()
+        cut_date = request.form.get(
+            "cut_date", datetime.now(app_timezone).date().isoformat()
+        )
+        try:
+            cut_date = date.fromisoformat(cut_date).isoformat()
+        except ValueError:
+            abort(400, description="La fecha del corte no es válida.")
+
+        db.execute("BEGIN IMMEDIATE")
+        lock_clause = " FOR UPDATE" if db.is_postgres else ""
+        sale = db.execute(
+            "SELECT id, cashier_name FROM sales WHERE id = ?" + lock_clause,
+            (sale_id,),
+        ).fetchone()
+        if sale is None:
+            db.rollback()
+            abort(404)
+        if (
+            g.user["role"] != "admin"
+            and sale["cashier_name"] != g.user["display_name"]
+        ):
+            db.rollback()
+            abort(403)
+
+        items = db.execute(
+            "SELECT product_id, product_name, size, quantity "
+            "FROM sale_items WHERE sale_id = ?",
+            (sale_id,),
+        ).fetchall()
+        missing_products = []
+        for item in items:
+            product = db.execute(
+                "SELECT sizes FROM products WHERE id = ?" + lock_clause,
+                (item["product_id"],),
+            ).fetchone()
+            if product is None:
+                missing_products.append(item["product_name"])
+                continue
+            inventory = json.loads(product["sizes"])
+            inventory[item["size"]] = (
+                int(inventory.get(item["size"], 0)) + item["quantity"]
+            )
+            db.execute(
+                "UPDATE products SET sizes = ? WHERE id = ?",
+                (json.dumps(inventory, ensure_ascii=False), item["product_id"]),
+            )
+
+        db.execute("DELETE FROM sale_items WHERE sale_id = ?", (sale_id,))
+        db.execute("DELETE FROM sales WHERE id = ?", (sale_id,))
+        db.commit()
+        if missing_products:
+            flash(
+                "Venta eliminada, pero no se pudo reponer el inventario de: "
+                + ", ".join(sorted(set(missing_products)))
+                + " porque esos productos ya no existen.",
+                "error",
+            )
+        else:
+            flash("Venta eliminada y piezas devueltas al inventario.", "success")
+        return redirect(url_for("cash_cut", date=cut_date))
+
     @app.post("/cash-movements")
     @login_required
     def cash_movement_new():
@@ -734,6 +799,44 @@ def create_app(test_config=None):
                 "success",
             )
         return redirect(url_for("cash_cut"))
+
+    @app.post("/cash-movements/<int:movement_id>/delete")
+    @login_required
+    def cash_movement_delete(movement_id):
+        cut_date = request.form.get(
+            "cut_date", datetime.now(app_timezone).date().isoformat()
+        )
+        try:
+            cut_date = date.fromisoformat(cut_date).isoformat()
+        except ValueError:
+            abort(400, description="La fecha del corte no es válida.")
+
+        db = get_db()
+        db.execute("BEGIN IMMEDIATE")
+        lock_clause = " FOR UPDATE" if db.is_postgres else ""
+        movement = db.execute(
+            "SELECT id, description, cashier_name FROM cash_movements WHERE id = ?"
+            + lock_clause,
+            (movement_id,),
+        ).fetchone()
+        if movement is None:
+            db.rollback()
+            abort(404)
+        if (
+            g.user["role"] != "admin"
+            and movement["cashier_name"] != g.user["display_name"]
+        ):
+            db.rollback()
+            abort(403)
+        deleted = db.execute(
+            "DELETE FROM cash_movements WHERE id = ?", (movement_id,)
+        )
+        if deleted.rowcount == 0:
+            db.rollback()
+            abort(404)
+        db.commit()
+        flash(f"Salida eliminada: {movement['description']}.", "success")
+        return redirect(url_for("cash_cut", date=cut_date))
 
     @app.get("/cash-cut")
     @login_required

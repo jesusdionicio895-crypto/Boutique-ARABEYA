@@ -27,8 +27,8 @@
   {% if sales %}
   <div class="table-wrap">
     <table class="cash-sales-table">
-      <thead><tr><th>HORA</th><th>PRODUCTOS</th><th>ATENDIÓ</th><th>TOTAL</th><th>PAGÓ</th><th>CAMBIO</th></tr></thead>
-      <tbody>{% for sale in sales %}<tr><td>{{ sale.sold_at|local_time }}</td><td>{{ sale["items"] or '—' }}</td><td>{{ sale.cashier_name }}</td><td class="money">${{ '%.2f'|format(sale.total) }}</td><td>${{ '%.2f'|format(sale.amount_received) }}</td><td>${{ '%.2f'|format(sale.change_given) }}</td></tr>{% endfor %}</tbody>
+      <thead><tr><th>HORA</th><th>PRODUCTOS</th><th>ATENDIÓ</th><th>TOTAL</th><th>PAGÓ</th><th>CAMBIO</th><th>ACCIÓN</th></tr></thead>
+      <tbody>{% for sale in sales %}<tr><td>{{ sale.sold_at|local_time }}</td><td>{{ sale["items"] or '—' }}</td><td>{{ sale.cashier_name }}</td><td class="money">${{ '%.2f'|format(sale.total) }}</td><td>${{ '%.2f'|format(sale.amount_received) }}</td><td>${{ '%.2f'|format(sale.change_given) }}</td><td>{% if g.user.role == 'admin' or sale.cashier_name == g.user.display_name %}<form method="post" action="{{ url_for('sale_delete', sale_id=sale.id) }}" onsubmit="return confirm('¿Eliminar esta venta y devolver las piezas al inventario? Esta acción no se puede deshacer.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="cut_date" value="{{ selected_date }}"><button class="action-link danger-link" type="submit">Eliminar venta</button></form>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
     </table>
   </div>
   {% else %}<div class="empty-state"><span class="empty-icon">✧</span><strong>Sin ventas registradas</strong><p>No se encontraron ventas para esta fecha.</p></div>{% endif %}
@@ -38,8 +38,8 @@
   {% if movements %}
   <div class="table-wrap">
     <table class="cash-sales-table">
-      <thead><tr><th>HORA</th><th>CONCEPTO</th><th>REGISTRÓ</th><th>MONTO</th></tr></thead>
-      <tbody>{% for movement in movements %}<tr><td>{{ movement.moved_at|local_time }}</td><td>{{ movement.description }}</td><td>{{ movement.cashier_name }}</td><td class="money">${{ '%.2f'|format(movement.amount) }}</td></tr>{% endfor %}</tbody>
+      <thead><tr><th>HORA</th><th>CONCEPTO</th><th>REGISTRÓ</th><th>MONTO</th><th>ACCIÓN</th></tr></thead>
+      <tbody>{% for movement in movements %}<tr><td>{{ movement.moved_at|local_time }}</td><td>{{ movement.description }}</td><td>{{ movement.cashier_name }}</td><td class="money">${{ '%.2f'|format(movement.amount) }}</td><td>{% if g.user.role == 'admin' or movement.cashier_name == g.user.display_name %}<form method="post" action="{{ url_for('cash_movement_delete', movement_id=movement.id) }}" onsubmit="return confirm('¿Eliminar esta salida de efectivo? Esta acción no se puede deshacer.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="cut_date" value="{{ selected_date }}"><button class="action-link danger-link" type="submit">Eliminar salida</button></form>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
     </table>
   </div>
   {% else %}<div class="empty-state"><strong>Sin salidas de efectivo</strong><p>No se registraron gastos o retiros para esta fecha.</p></div>{% endif %}
