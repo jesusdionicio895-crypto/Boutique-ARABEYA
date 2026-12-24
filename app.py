@@ -307,7 +307,7 @@ def create_app(test_config=None):
     def uploaded_file(filename):
         return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
 
-    def parse_product_form(existing_photo=""):
+    def parse_product_form(existing_photo="", existing_cost=None):
         name = request.form.get("name", "").strip()
         sku = request.form.get("sku", "").strip()
         category = request.form.get("category", "").strip()
@@ -324,7 +324,11 @@ def create_app(test_config=None):
             )
 
         try:
-            cost = float(request.form.get("cost", ""))
+            cost = float(
+                existing_cost
+                if existing_cost is not None
+                else request.form.get("cost", "")
+            )
             price = float(request.form.get("price", ""))
             if not math.isfinite(cost) or not math.isfinite(price) or cost < 0 or price < 0:
                 raise ValueError
@@ -805,7 +809,7 @@ def create_app(test_config=None):
         return render_template("product_form.html", product=None)
 
     @app.route("/products/<int:product_id>/edit", methods=("GET", "POST"))
-    @admin_required
+    @login_required
     def product_edit(product_id):
         product = get_db().execute(
             "SELECT * FROM products WHERE id = ?", (product_id,)
@@ -813,7 +817,12 @@ def create_app(test_config=None):
         if product is None:
             abort(404)
         if request.method == "POST":
-            values, errors = parse_product_form(product["photo"])
+            existing_cost = (
+                product["cost"] if g.user["role"] == "employee" else None
+            )
+            values, errors = parse_product_form(
+                product["photo"], existing_cost=existing_cost
+            )
             if not errors:
                 try:
                     db = get_db()
@@ -841,7 +850,7 @@ def create_app(test_config=None):
         return render_template("product_form.html", product=product)
 
     @app.post("/products/<int:product_id>/delete")
-    @admin_required
+    @login_required
     def product_delete(product_id):
         db = get_db()
         product = db.execute(

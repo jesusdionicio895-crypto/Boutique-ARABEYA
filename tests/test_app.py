@@ -1,4 +1,5 @@
 from io import BytesIO
+import json
 import re
 import sqlite3
 import tempfile
@@ -452,7 +453,7 @@ class BoutiqueAppTest(unittest.TestCase):
             db.close()
         self.assertEqual(user_count, 0)
 
-    def test_employee_cannot_see_cost_or_change_inventory(self):
+    def test_employee_can_edit_and_delete_products_without_access_to_cost(self):
         self.add_product()
         response = self.client.post("/team/new", data={
             "csrf_token": self.csrf("/team/new"),
@@ -469,16 +470,57 @@ class BoutiqueAppTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Blusa de prueba", response.data)
         self.assertNotIn(b"$350.00", response.data)
-        self.assertNotIn(b"Editar", response.data)
+        self.assertIn(b"Editar", response.data)
+        self.assertIn(b"Eliminar", response.data)
+
+        edit_form = self.client.get("/products/1/edit")
+        self.assertEqual(edit_form.status_code, 200)
+        self.assertNotIn(b'name="cost"', edit_form.data)
+        response = self.client.post("/products/1/edit", data={
+            "csrf_token": self.csrf("/products/1/edit"),
+            "name": "Blusa corregida",
+            "sku": "BL-001",
+            "category": "Blusas",
+            "section": "Dama",
+            "brand": "ARABEYA",
+            "color": "Rosa",
+            "cost": "1.00",
+            "price": "850.00",
+            "size_names[]": ["CH", "M"],
+            "size_quantities[]": ["2", "7"],
+        })
+        self.assertEqual(response.status_code, 302)
+        with self.app.app_context():
+            from app import get_db
+
+            product = get_db().execute(
+                "SELECT name, cost, price, sizes FROM products WHERE id = 1"
+            ).fetchone()
+        self.assertEqual(product["name"], "Blusa corregida")
+        self.assertEqual(product["cost"], 350)
+        self.assertEqual(product["price"], 850)
+        self.assertEqual(json.loads(product["sizes"])["M"], 7)
+
+        response = self.client.post("/sales", data={
+            "csrf_token": self.csrf("/sales"),
+            "product_ids[]": ["1"],
+            "sizes[]": ["M"],
+            "quantities[]": ["1"],
+            "prices[]": ["850.00"],
+            "amount_received": "850.00",
+        })
+        self.assertEqual(response.status_code, 302)
+
+        response = self.client.post("/products/1/delete", data={
+            "csrf_token": self.csrf("/products"),
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn(b"Blusa corregida", self.client.get("/products").data)
+        self.assertIn(
+            "Blusa corregida".encode(), self.client.get("/cash-cut").data
+        )
         self.assertEqual(self.client.get("/products/new").status_code, 403)
         self.assertEqual(self.client.get("/team").status_code, 403)
-        self.assertEqual(
-            self.client.post(
-                "/products/1/delete",
-                data={"csrf_token": self.csrf("/products")},
-            ).status_code,
-            403,
-        )
 
 
 if __name__ == "__main__":

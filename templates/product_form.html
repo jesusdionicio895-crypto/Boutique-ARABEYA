@@ -12,7 +12,7 @@
       <label>Sección *<select name="section" required><option value="">Selecciona una sección</option>{% for section_option in product_sections %}<option value="{{ section_option }}" {% if product and product.section == section_option %}selected{% endif %}>{{ section_option }}</option>{% endfor %}</select></label>
       <label>Marca<input name="brand" maxlength="60" value="{{ product.brand if product else '' }}" placeholder="Marca (opcional)"></label>
       <label>Color<input name="color" maxlength="40" value="{{ product.color if product else '' }}" placeholder="Ej. Rosa palo"></label>
-      <label>Precio de costo<input name="cost" type="number" step="0.01" min="0" required value="{{ product.cost if product else '' }}" placeholder="0.00"></label>
+      {% if g.user.role == 'admin' %}<label>Precio de costo<input name="cost" type="number" step="0.01" min="0" required value="{{ product.cost if product else '' }}" placeholder="0.00"></label>{% else %}<p class="label-hint span-2">El costo de compra está protegido y no se modifica desde esta cuenta.</p>{% endif %}
       <label>Precio de venta<input name="price" type="number" step="0.01" min="0" required value="{{ product.price if product else '' }}" placeholder="0.00"></label>
       <label class="span-2">Foto del producto <span class="label-hint">JPG, PNG o WEBP · máximo 5 MB</span><input name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
       {% if product and product.photo %}<div class="current-photo"><img src="{{ product_photo_url(product.photo) }}" alt="Foto actual del producto"><span>Foto actual</span></div>{% endif %}

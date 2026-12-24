@@ -54,8 +54,8 @@ Aplicación local para administrar el acceso del equipo, el catálogo de product
 ### Empleada
 
 - Inicia sesión con los datos que le compartió la administradora.
-- Puede registrar ventas, consultar y buscar productos y existencias, y revisar el corte de caja.
-- No puede acceder a costos, administrar productos ni crear/eliminar cuentas.
+- Puede registrar ventas, consultar el inventario, modificar o eliminar productos existentes y revisar el corte de caja. Las ventas anteriores se conservan aunque se elimine un producto.
+- No puede ver los costos de compra, agregar productos nuevos ni crear/eliminar cuentas.
 
 ## Datos y privacidad
 
