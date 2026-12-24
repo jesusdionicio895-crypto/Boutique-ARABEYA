@@ -269,7 +269,7 @@ def create_app(test_config=None):
         sold_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
         if sold_at.tzinfo is None:
             sold_at = sold_at.replace(tzinfo=app_timezone)
-        return sold_at.astimezone(app_timezone).strftime("%H:%M:%S")
+        return sold_at.astimezone(app_timezone).strftime("%H:%M")
 
     @app.teardown_appcontext
     def close_db(_error=None):

@@ -199,9 +199,14 @@ class BoutiqueAppTest(unittest.TestCase):
         sales_query = next(query for query in database.queries if "SELECT sales.*" in query)
         self.assertIn("string_agg(", sales_query)
         self.assertIn("CAST(quantity AS TEXT)", sales_query)
-        self.assertIn("22:07:00", body)
+        self.assertIn("22:07", body)
         self.assertIn("Pijama vendido · M ×1", body)
         self.assertNotIn("<built-in method items", body)
+
+    def test_cash_cut_formats_time_as_24_hour_hours_and_minutes(self):
+        with self.app.app_context():
+            local_time = self.app.jinja_env.filters["local_time"]
+            self.assertEqual(local_time("2026-01-15T09:31:59-06:00"), "09:31")
 
     def test_cash_outflow_is_listed_and_deducted_from_expected_cash(self):
         self.add_product()
