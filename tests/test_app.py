@@ -209,6 +209,19 @@ class BoutiqueAppTest(unittest.TestCase):
             local_time = self.app.jinja_env.filters["local_time"]
             self.assertEqual(local_time("2026-01-15T09:31:59-06:00"), "09:31")
 
+    def test_sales_checkout_shows_payment_confirmation_dialog(self):
+        self.add_product()
+
+        response = self.client.get("/sales")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'id="checkout-dialog"', response.data)
+        self.assertIn(b'id="sale-total"', response.data)
+        self.assertIn(b'name="amount_received"', response.data)
+        self.assertIn(b'id="sale-change"', response.data)
+        self.assertIn(b">Continuar al cobro", response.data)
+        self.assertIn(b">Cobrar</button>", response.data)
+
     def test_cash_outflow_is_listed_and_deducted_from_expected_cash(self):
         self.add_product()
         sale_response = self.client.post("/sales", data={

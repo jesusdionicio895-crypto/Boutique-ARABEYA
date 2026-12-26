@@ -2,7 +2,7 @@
 {% block title %}Punto de venta · ARABEYA{% endblock %}
 {% block content %}
 <div class="page-heading">
-  <div><div class="eyebrow">PUNTO DE VENTA</div><h1>Registrar venta</h1><p class="muted">Agrega prendas, confirma el precio y calcula el cambio.</p></div>
+  <div><div class="eyebrow">PUNTO DE VENTA</div><h1>Registrar venta</h1><p class="muted">Agrega prendas y revisa el cobro antes de confirmar.</p></div>
   <a class="button subtle" href="{{ url_for('cash_cut') }}">Ver corte de caja</a>
 </div>
 {% if products %}
@@ -22,13 +22,25 @@
     <button class="add-sale-line" type="button" id="add-sale-line">＋ Agregar otro producto</button>
   </div>
   <div class="sale-checkout">
-    <div class="sale-totals">
-      <div><span>Total de la venta</span><strong id="sale-total">$0.00</strong></div>
-      <label>Cliente paga con<input name="amount_received" id="amount-received" type="number" min="0" step="0.01" placeholder="0.00" required></label>
-      <div class="change-line"><span id="change-label">Cambio</span><strong id="sale-change">$0.00</strong></div>
-    </div>
-    <button class="button primary" type="submit">Cobrar venta <span>→</span></button>
+    <span class="muted">El total y el pago se confirman en el siguiente paso.</span>
+    <button class="button primary" type="submit">Continuar al cobro <span>→</span></button>
   </div>
+  <dialog class="checkout-dialog" id="checkout-dialog" aria-labelledby="checkout-title">
+    <div class="checkout-dialog-content">
+      <button class="checkout-close" id="checkout-close" type="button" aria-label="Volver a la venta">×</button>
+      <div class="eyebrow">CONFIRMACIÓN DE PAGO</div>
+      <h2 id="checkout-title">Cobrar venta</h2>
+      <div class="sale-totals">
+        <div><span>Total de la venta</span><strong id="sale-total" aria-live="polite">$0.00</strong></div>
+        <label>Monto recibido<input name="amount_received" id="amount-received" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+        <div class="change-line"><span id="change-label">Cambio</span><strong id="sale-change" aria-live="polite">$0.00</strong></div>
+      </div>
+      <div class="checkout-actions">
+        <button class="button subtle" id="checkout-back" type="button">Volver</button>
+        <button class="button primary" type="submit">Cobrar</button>
+      </div>
+    </div>
+  </dialog>
 </form>
 <template id="sale-line-template">
   <div class="sale-line">
@@ -52,6 +64,8 @@
   const totalOutput = document.getElementById("sale-total");
   const changeOutput = document.getElementById("sale-change");
   const changeLabel = document.getElementById("change-label");
+  const checkoutDialog = document.getElementById("checkout-dialog");
+  let saleTotal = 0;
   const money = value => `$${value.toFixed(2)}`;
 
   function updateSaleTotal() {
@@ -61,15 +75,15 @@
       const price = Number(line.querySelector(".sale-price").value) || 0;
       total += quantity * price;
     });
-    total = Math.round((total + Number.EPSILON) * 100) / 100;
-    totalOutput.textContent = money(total);
+    saleTotal = Math.round((total + Number.EPSILON) * 100) / 100;
+    totalOutput.textContent = money(saleTotal);
     const paid = Number(amountReceived.value);
-    if (amountReceived.value && paid >= total) {
+    if (amountReceived.value && paid >= saleTotal) {
       changeLabel.textContent = "Cambio";
-      changeOutput.textContent = money(paid - total);
+      changeOutput.textContent = money(paid - saleTotal);
     } else if (amountReceived.value) {
       changeLabel.textContent = "Falta por pagar";
-      changeOutput.textContent = money(total - paid);
+      changeOutput.textContent = money(saleTotal - paid);
     } else {
       changeLabel.textContent = "Cambio";
       changeOutput.textContent = "$0.00";
@@ -133,12 +147,27 @@
     saleLines.querySelector(".remove-sale-line").disabled = false;
   });
   amountReceived.addEventListener("input", updateSaleTotal);
+  document.getElementById("checkout-close").addEventListener("click", () => {
+    checkoutDialog.close();
+  });
+  document.getElementById("checkout-back").addEventListener("click", () => {
+    checkoutDialog.close();
+  });
+  checkoutDialog.addEventListener("close", () => {
+    amountReceived.required = false;
+  });
   saleForm.addEventListener("submit", event => {
-    const total = Number(totalOutput.textContent.replace("$", ""));
-    if (Number(amountReceived.value) < total) {
+    if (!checkoutDialog.open) {
+      event.preventDefault();
+      amountReceived.required = true;
+      checkoutDialog.showModal();
+      amountReceived.focus();
+      return;
+    }
+    if (Number(amountReceived.value) < saleTotal) {
       event.preventDefault();
       changeLabel.textContent = "Falta por pagar";
-      changeOutput.textContent = money(total - Number(amountReceived.value));
+      changeOutput.textContent = money(saleTotal - Number(amountReceived.value));
       amountReceived.focus();
     }
   });

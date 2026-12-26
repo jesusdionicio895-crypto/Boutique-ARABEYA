@@ -157,7 +157,17 @@ h2 { margin-bottom: 0; font-size: 22px; }
 .remove-sale-line { width: 30px; height: 35px; border: 0; border-radius: 7px; background: #fbf1f1; color: #b5787e; font-size: 20px; }
 .remove-sale-line:disabled { visibility: hidden; }
 .add-sale-line { margin-top: 12px; padding: 8px 0; border: 0; background: none; color: var(--rose-dark); font-size: 11px; font-weight: 600; }
-.sale-checkout { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 20px 24px; border-top: 1px solid #f0e8e8; background: #fdfbfb; }
+.sale-checkout { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 24px; border-top: 1px solid #f0e8e8; background: #fdfbfb; }
+.checkout-dialog { width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--white); color: var(--ink); box-shadow: 0 24px 80px rgba(34, 24, 28, .22); }
+.checkout-dialog::backdrop { background: rgba(31, 24, 27, .48); backdrop-filter: blur(2px); }
+.checkout-dialog-content { position: relative; padding: 28px; }
+.checkout-dialog h2 { margin: 6px 0 0; font-family: "Playfair Display", serif; font-size: 25px; font-weight: 500; }
+.checkout-close { position: absolute; top: 14px; right: 15px; width: 34px; height: 34px; border: 0; border-radius: 8px; background: var(--rose-pale); color: var(--rose-dark); font-size: 23px; line-height: 1; }
+.checkout-dialog .sale-totals { width: 100%; grid-template-columns: 1fr; gap: 16px; margin-top: 20px; }
+.checkout-dialog .sale-totals > div strong { font-size: 26px; }
+.checkout-dialog .sale-totals input { height: 46px; font-size: 14px; }
+.checkout-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.checkout-actions .button { min-width: 105px; }
 .sale-totals { display: grid; width: min(390px, 100%); grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
 .sale-totals > div { display: flex; flex-direction: column; gap: 4px; color: #817579; font-size: 10px; }
 .sale-totals > div strong { color: var(--ink); font-family: "Playfair Display", serif; font-size: 22px; font-weight: 500; }
@@ -360,6 +370,8 @@ h2 { margin-bottom: 0; font-size: 22px; }
 :root[data-theme="dark"] .sale-line { border-color: var(--border); background: var(--surface-alt); }
 :root[data-theme="dark"] .sale-checkout,
 :root[data-theme="dark"] .form-actions { border-color: var(--border); background: #131e30; }
+:root[data-theme="dark"] .checkout-dialog { border-color: var(--border); background: var(--white); color: var(--ink); }
+:root[data-theme="dark"] .checkout-dialog .sale-totals .change-line { border-color: var(--border); }
 :root[data-theme="dark"] .button.subtle,
 :root[data-theme="dark"] .search-box,
 :root[data-theme="dark"] .field-grid input:not([type=file]),
@@ -368,6 +380,7 @@ h2 { margin-bottom: 0; font-size: 22px; }
 :root[data-theme="dark"] .sale-line select,
 :root[data-theme="dark"] .sale-line input,
 :root[data-theme="dark"] .sale-totals input,
+:root[data-theme="dark"] .checkout-dialog .sale-totals input,
 :root[data-theme="dark"] .cash-date-form input,
 :root[data-theme="dark"] .cash-movement-form input,
 :root[data-theme="dark"] .size-edit-row input { border-color: #3a4860; background: #111b2b; color: var(--ink); }
@@ -413,6 +426,7 @@ h2 { margin-bottom: 0; font-size: 22px; }
 :root[data-theme="dark"] .button.primary:hover { background: #3478f6; }
 :root[data-theme="dark"] .remove-size,
 :root[data-theme="dark"] .remove-sale-line,
+:root[data-theme="dark"] .checkout-close,
 :root[data-theme="dark"] .icon-button { background: #2a354a; color: #c5d5ef; }
 :root[data-theme="dark"] .permission-note,
 :root[data-theme="dark"] .next-stage { border-color: #4b415d; background: #282439; }
